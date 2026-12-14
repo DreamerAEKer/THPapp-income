@@ -1170,21 +1170,13 @@
       setTimeout(() => el.classList.remove('show'), 2600);
     }
 
-    // ==================== Image Compression ====================
-    function compressImage(file, maxW = 900, quality = 0.78) {
+    // ==================== Image Compression & OCR Preprocessing ====================
+    function loadImageFromFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
           const img = new Image();
-          img.onload = () => {
-            const scale = Math.min(1, maxW / img.width);
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
+          img.onload = () => resolve(img);
           img.onerror = reject;
           img.src = e.target.result;
         };
@@ -1193,44 +1185,119 @@
       });
     }
 
+    function compressImageElement(img, maxW = 900, quality = 0.78) {
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', quality);
+    }
+
+    // Pass 1: High-contrast grayscale (best for black text on white / Profile screen)
+    function makeStandardOcrCanvas(img) {
+      const maxW = 1400;
+      const scale = Math.min(1.5, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        // Contrast boost
+        gray = (gray - 128) * 1.45 + 128;
+        gray = Math.max(0, Math.min(255, gray));
+        d[i] = d[i + 1] = d[i + 2] = gray;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return canvas;
+    }
+
+    // Pass 2: Isolate white text on red card -> crisp black text on white background
+    function makeRedCardOcrCanvas(img) {
+      const maxW = 1400;
+      const scale = Math.min(1.5, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        // White/bright text on red card has high G & B; red background has high R but low G & B
+        const isBrightText = (g > 145 && b > 145 && r > 155);
+        const val = isBrightText ? 0 : 255; // Black text on pure white
+        d[i] = d[i + 1] = d[i + 2] = val;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return canvas;
+    }
+
     // ==================== OCR Extraction ====================
     function parsePostFamilyText(rawText) {
       const text = rawText.replace(/\r/g, '\n');
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
 
-      // 1. หมายเลขสมาชิก (POST Family No.) e.g. THP-56082131
+      // 1. หมายเลขสมาชิก (POST Family No.) e.g. THP-56082131 or no. THP-56054769
       let memberNo = '';
-      const noMatch = text.match(/THP[\s\-–_]*([0-9OIl]{6,12})/i);
+      const noMatch = text.match(/[T1I][HNMP][PF][\s\-–_.:]*([0-9OIlSB]{6,12})/i);
       if (noMatch) {
-        const digits = noMatch[1].replace(/O/gi, '0').replace(/[Il]/g, '1');
+        const digits = noMatch[1]
+          .replace(/O/gi, '0')
+          .replace(/[Il]/g, '1')
+          .replace(/S/gi, '5')
+          .replace(/B/gi, '8');
         memberNo = `THP-${digits}`;
+      } else {
+        // Fallback: 8-digit number starting with 56 or after "no."
+        const numFallback = text.match(/(?:no\.?\s*|Family\s*No\.?\s*)([0-9]{7,10})/i) || text.match(/\b(56\d{6})\b/);
+        if (numFallback) memberNo = `THP-${numFallback[1]}`;
       }
 
-      // 2. ระดับสมาชิก e.g. RED BOX, BLUE BOX, SILVER BOX, GOLD BOX, PLATINUM BOX
-      let tier = 'RED BOX';
+      // 2. ระดับสมาชิก e.g. RED BOX / Red Box / BLUE BOX / GOLD BOX
+      let tier = '';
       const tierMatch = text.match(/\b(RED|BLUE|SILVER|GOLD|PLATINUM)\s*BOX\b/i);
       if (tierMatch) {
         tier = `${tierMatch[1].toUpperCase()} BOX`;
       }
 
-      // 3. ชื่อ-นามสกุล (มักอยู่บรรทัดเหนือเบอร์โทร 0XX-XXX-XX15)
+      // 3. ชื่อ-นามสกุล (รองรับทั้งหน้าบัตรแดง และหน้าโปรไฟล์)
       let fullName = '';
-      const phoneIdx = lines.findIndex(l => /0\d{2}[\s\-]*[xX\d]{3}[\s\-]*[xX\d]{4}/.test(l));
-      if (phoneIdx > 0) {
-        for (let i = phoneIdx - 1; i >= Math.max(0, phoneIdx - 3); i--) {
-          const candidate = lines[i]
-            .replace(/คิวอาร์โค้ด|QR|RED\s*BOX|เช็กอิน|POST\s*Family/gi, '')
-            .replace(/[^ก-๙a-zA-Z\s\.]/g, '')
-            .trim();
-          if (candidate.length >= 4 && /\s/.test(candidate)) {
-            fullName = candidate;
-            break;
+      const cleanName = (s) => s
+        .replace(/คิวอาร์โค้ด|QR|RED\s*BOX|BLUE\s*BOX|เช็กอิน|POST\s*Family|สมาชิก/gi, '')
+        .replace(/[^ก-๙a-zA-Z\s\.]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      // Layout B (หน้าโปรไฟล์): ชื่ออยู่บรรทัดเหนือคำว่า "สมาชิก"
+      const memberLabelIdx = lines.findIndex(l => /^สมาชิก$/.test(l.replace(/\s+/g, '')));
+      if (memberLabelIdx > 0) {
+        const cand = cleanName(lines[memberLabelIdx - 1]);
+        if (cand.length >= 4 && /\s/.test(cand)) fullName = cand;
+      }
+
+      // Layout A (หน้าบัตรแดง): ชื่ออยู่บรรทัดเหนือเบอร์โทร 0XX-XXX-XX13
+      if (!fullName) {
+        const phoneIdx = lines.findIndex(l => /0\d{2}[\s\-–]*[xX\d]{2,3}[\s\-–]*[xX\d]{3,4}/.test(l));
+        if (phoneIdx > 0) {
+          for (let i = phoneIdx - 1; i >= Math.max(0, phoneIdx - 3); i--) {
+            const cand = cleanName(lines[i]);
+            if (cand.length >= 4 && /\s/.test(cand)) {
+              fullName = cand;
+              break;
+            }
           }
         }
       }
+
+      // Fallback: หาบรรทัดที่มีชื่อ-นามสกุลภาษาไทย 2 คำ
       if (!fullName) {
-        // Fallback: หาบรรทัดที่มีชื่อ-นามสกุลภาษาไทย 2 คำ
-        const blacklist = /ยอดใช้จ่าย|คะแนน|หมดอายุ|ภารกิจ|สมาชิก|ระดับ|หน้าหลัก|สิทธิพิเศษ|โปรไฟล์|เช็กอิน|คิวอาร์|ปัจจุบัน|ไปทำภารกิจ/;
+        const blacklist = /ยอดใช้จ่าย|คะแนน|หมดอายุ|ภารกิจ|สมาชิก|ระดับ|หน้าหลัก|สิทธิพิเศษ|โปรไฟล์|เช็กอิน|คิวอาร์|ปัจจุบัน|ไปทำภารกิจ|ข้อมูลบัญชี|ยืนยันตัวตน|ความปลอดภัย|ที่อยู่|พัสดุ|ข้อความ|แลกสิทธิ|ปรับระดับ/;
         for (const l of lines) {
           if (blacklist.test(l)) continue;
           const m = l.match(/([ก-๙]{2,}\s+[ก-๙]{2,})/);
@@ -1244,33 +1311,62 @@
       return { memberNo, tier, fullName };
     }
 
-    async function runOcr(imageDataUrl) {
+    let lastUploadedImageEl = null;
+
+    async function runOcr(imageSource) {
       const statusBox = document.getElementById('ocrStatus');
       const spinner = document.getElementById('ocrSpinner');
       const ocrText = document.getElementById('ocrText');
 
       statusBox.className = 'ocr-status show';
       spinner.style.display = 'block';
-      ocrText.textContent = 'กำลังอ่านข้อมูลจากภาพ (ครั้งแรกอาจใช้เวลาสักครู่)...';
+      ocrText.textContent = 'กำลังอ่านข้อมูลจากภาพ (รอบที่ 1/2)...';
 
       try {
-        const result = await Tesseract.recognize(imageDataUrl, 'tha+eng', {
+        // Pass 1: Standard high-contrast grayscale
+        const pass1Input = lastUploadedImageEl ? makeStandardOcrCanvas(lastUploadedImageEl) : imageSource;
+        const res1 = await Tesseract.recognize(pass1Input, 'tha+eng', {
           logger: (m) => {
             if (m.status === 'recognizing text') {
-              ocrText.textContent = `กำลังสกัดข้อมูลจากภาพ... ${Math.round((m.progress || 0) * 100)}%`;
+              ocrText.textContent = `กำลังสกัดข้อมูล (รอบที่ 1)... ${Math.round((m.progress || 0) * 100)}%`;
             }
           }
         });
+        let parsed = parsePostFamilyText(res1.data.text || '');
 
-        const parsed = parsePostFamilyText(result.data.text || '');
+        // Pass 2: If missing memberNo or fullName, run Red-Card white-text isolator
+        if ((!parsed.memberNo || !parsed.fullName) && lastUploadedImageEl) {
+          ocrText.textContent = 'กำลังอ่านตัวอักษรสีขาวบนบัตรแดง (รอบที่ 2)...';
+          const pass2Input = makeRedCardOcrCanvas(lastUploadedImageEl);
+          const res2 = await Tesseract.recognize(pass2Input, 'tha+eng', {
+            logger: (m) => {
+              if (m.status === 'recognizing text') {
+                ocrText.textContent = `กำลังอ่านบัตรแดง (รอบที่ 2)... ${Math.round((m.progress || 0) * 100)}%`;
+              }
+            }
+          });
+          const parsed2 = parsePostFamilyText(res2.data.text || '');
+          parsed = {
+            memberNo: parsed.memberNo || parsed2.memberNo,
+            tier: parsed.tier || parsed2.tier || 'RED BOX',
+            fullName: parsed.fullName || parsed2.fullName
+          };
+        }
+
         if (parsed.memberNo) document.getElementById('fMemberNo').value = parsed.memberNo;
         if (parsed.tier) document.getElementById('fTier').value = parsed.tier;
         if (parsed.fullName) document.getElementById('fFullName').value = parsed.fullName;
         checkDuplicateMemberNo();
 
         spinner.style.display = 'none';
-        statusBox.className = 'ocr-status show done';
-        ocrText.textContent = 'สกัดข้อมูลเสร็จแล้ว กรุณาตรวจสอบความถูกต้องก่อนกดบันทึก';
+        const foundCount = [parsed.memberNo, parsed.tier, parsed.fullName].filter(Boolean).length;
+        if (foundCount >= 2) {
+          statusBox.className = 'ocr-status show done';
+          ocrText.textContent = 'สกัดข้อมูลเสร็จแล้ว กรุณาตรวจสอบความถูกต้องก่อนกดบันทึก';
+        } else {
+          statusBox.className = 'ocr-status show error';
+          ocrText.textContent = 'ภาพมีความเอียงหรือแสงสะท้อน อ่านได้บางส่วน กรุณากรอกช่องที่ว่างเพิ่มเติมครับ';
+        }
       } catch (err) {
         console.error(err);
         spinner.style.display = 'none';
@@ -1720,7 +1816,8 @@
 
       async function handleFile(file) {
         if (!file || !file.type.startsWith('image/')) return;
-        currentImageDataUrl = await compressImage(file);
+        lastUploadedImageEl = await loadImageFromFile(file);
+        currentImageDataUrl = compressImageElement(lastUploadedImageEl);
         document.getElementById('previewImg').src = currentImageDataUrl;
         document.getElementById('previewBox').classList.add('show');
         runOcr(currentImageDataUrl);
@@ -1882,6 +1979,7 @@
       document.getElementById('fFullName').value = '';
       document.getElementById('fileInput').value = '';
       currentImageDataUrl = '';
+      lastUploadedImageEl = null;
       document.getElementById('previewBox').classList.remove('show');
       document.getElementById('ocrStatus').className = 'ocr-status';
       document.getElementById('dupAlert').classList.remove('show');
