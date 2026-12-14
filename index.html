@@ -1758,7 +1758,9 @@
                 <div class="r-no">1. ${escapeHtml(r.memberNo)}</div>
                 <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span></div>
                 <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
-                <div style="font-size:12px; color:var(--muted);">พนง.: ${escapeHtml(r.staffName)}</div>
+                <div style="margin-top:5px;">
+                  <span style="display:inline-block; background:var(--navy-soft); color:var(--navy); font-weight:800; font-size:12.5px; padding:3px 9px; border-radius:8px; border:1px solid #c7d2fe;">👤 พนง.: ${escapeHtml(formatStaffDisplayName(r.staffName))}</span>
+                </div>
               </div>
             </div>
           `).join('');
