@@ -353,6 +353,20 @@
       background: #fef3c7;
       color: #92400e;
     }
+    .dup-alert {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: #fef2f2;
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .dup-alert.show {
+      display: block;
+    }
     .spinner {
       width: 18px;
       height: 18px;
@@ -895,6 +909,7 @@
                 <span class="step-num">1</span> หมายเลขสมาชิก (POST Family No.)
               </label>
               <input class="input" id="fMemberNo" type="text" placeholder="เช่น THP-56082131" required />
+              <div class="dup-alert" id="dupAlert"></div>
             </div>
 
             <div class="form-group">
@@ -1236,6 +1251,7 @@
         if (parsed.memberNo) document.getElementById('fMemberNo').value = parsed.memberNo;
         if (parsed.tier) document.getElementById('fTier').value = parsed.tier;
         if (parsed.fullName) document.getElementById('fFullName').value = parsed.fullName;
+        checkDuplicateMemberNo();
 
         spinner.style.display = 'none';
         statusBox.className = 'ocr-status show done';
@@ -1643,6 +1659,35 @@
       showToast(`เพิ่มพนักงาน "${name}" แล้ว`);
     }
 
+    function normalizeMemberNo(no) {
+      return String(no || '').trim().toUpperCase().replace(/\s+/g, '');
+    }
+
+    function findDuplicateRecord(memberNo) {
+      const norm = normalizeMemberNo(memberNo);
+      if (!norm) return null;
+      return records.find(r => normalizeMemberNo(r.memberNo) === norm) || null;
+    }
+
+    function checkDuplicateMemberNo() {
+      const val = document.getElementById('fMemberNo').value;
+      const dup = findDuplicateRecord(val);
+      const alertEl = document.getElementById('dupAlert');
+      if (dup) {
+        alertEl.innerHTML = `
+          <strong>⚠️ ข้อมูลซ้ำ! หมายเลขสมาชิกนี้ลงไปแล้ว</strong><br/>
+          • <strong>ชื่อ-นามสกุล:</strong> ${escapeHtml(dup.fullName)}<br/>
+          • <strong>ลงไว้ใน พนง.:</strong> ${escapeHtml(dup.staffName)}<br/>
+          • <strong>วันที่บันทึก:</strong> ${formatThaiDate(dup.date)}
+        `;
+        alertEl.classList.add('show');
+      } else {
+        alertEl.innerHTML = '';
+        alertEl.classList.remove('show');
+      }
+      return dup;
+    }
+
     // ==================== Events ====================
     function setupEvents() {
       // Tabs (Desktop + Mobile)
@@ -1681,6 +1726,9 @@
 
       document.getElementById('btnClearForm').addEventListener('click', clearForm);
 
+      // Real-time duplicate check while typing
+      document.getElementById('fMemberNo').addEventListener('input', checkDuplicateMemberNo);
+
       // Submit Record
       document.getElementById('recordForm').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1689,6 +1737,18 @@
         const fullName = document.getElementById('fFullName').value.trim();
         const staffName = document.getElementById('fStaff').value;
         const date = document.getElementById('fDate').value || getTodayStr();
+
+        const dup = checkDuplicateMemberNo();
+        if (dup) {
+          alert(
+            `ไม่สามารถบันทึกซ้ำได้!\n\n` +
+            `หมายเลขสมาชิก: ${dup.memberNo}\n` +
+            `ชื่อ-นามสกุล: ${dup.fullName}\n` +
+            `ลงข้อมูลไว้แล้วใน พนง.: ${dup.staffName}\n` +
+            `วันที่บันทึก: ${formatThaiDate(dup.date)}`
+          );
+          return;
+        }
 
         const rec = {
           id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -1809,6 +1869,8 @@
       currentImageDataUrl = '';
       document.getElementById('previewBox').classList.remove('show');
       document.getElementById('ocrStatus').className = 'ocr-status';
+      document.getElementById('dupAlert').classList.remove('show');
+      document.getElementById('dupAlert').innerHTML = '';
       if (resetDateAndStaff) {
         document.getElementById('fDate').value = getTodayStr();
       }
