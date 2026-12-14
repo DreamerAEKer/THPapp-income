@@ -32,14 +32,20 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
       font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 84px;
-      overflow-x: hidden;
     }
 
     /* Header */
@@ -149,9 +155,10 @@
 
     /* Main Layout */
     .container {
+      width: 100%;
       max-width: 1120px;
       margin: 0 auto;
-      padding: 18px 16px;
+      padding: 14px 12px;
     }
 
     /* Desktop Tabs / Mobile Bottom Nav */
@@ -222,15 +229,19 @@
     /* Cards & Grid */
     .grid-2 {
       display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      width: 100%;
     }
     .card {
       background: var(--card);
       border-radius: var(--radius);
-      padding: 18px;
+      padding: 16px 14px;
       box-shadow: var(--shadow);
       border: 1px solid rgba(226, 232, 240, 0.8);
+      min-width: 0;
+      width: 100%;
+      max-width: 100%;
     }
     .card-title {
       margin: 0 0 14px;
@@ -246,9 +257,10 @@
     /* Summary Strip */
     .stats-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+      width: 100%;
     }
     .stat-box {
       background: var(--card);
@@ -405,6 +417,8 @@
     }
     .input, select {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
       padding: 11px 13px;
       border: 1.5px solid var(--border);
       border-radius: 11px;
@@ -815,9 +829,10 @@
     /* Responsive Desktop */
     @media (min-width: 820px) {
       body { padding-bottom: 32px; }
+      .container { padding: 18px 16px; }
       .bottom-nav { display: none; }
       .desktop-tabs { display: flex; }
-      .grid-2 { grid-template-columns: 420px 1fr; align-items: start; }
+      .grid-2 { grid-template-columns: 420px minmax(0, 1fr); gap: 18px; align-items: start; }
       .toast { bottom: 24px; }
     }
   </style>
