@@ -2039,11 +2039,11 @@
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 30px Sarabun, sans-serif';
-      ctx.fillText('รายชื่อผู้โหลดแอป Thailand Post', pad, 50);
+      ctx.fillText('รายงาน แผนก ลธ.', pad, 50);
 
       ctx.font = '600 18px Sarabun, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillText('แผนก ลธ. — 10501 ปณ.กลาง', pad, 80);
+      ctx.fillText('รายชื่อผู้โหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 80);
 
       ctx.font = '700 17px Sarabun, sans-serif';
       ctx.fillStyle = '#fde047';
@@ -2170,7 +2170,7 @@
         const todayRecs = records
           .filter(r => r.date === todayStr)
           .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-        titleEl.textContent = `ยอดวันนี้ (${formatThaiDate(todayStr)}) — ${todayRecs.length} คน`;
+        titleEl.textContent = `แผนก ลธ. • ยอดวันนี้ (${formatThaiDate(todayStr)}) — ${todayRecs.length} คน`;
         if (todayRecs.length === 0) {
           bodyEl.innerHTML = '<div class="empty-state">ยังไม่มีรายการบันทึกในวันนี้</div>';
         } else {
