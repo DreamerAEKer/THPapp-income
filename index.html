@@ -1617,7 +1617,8 @@
         }
 
         const displayName = formatStaffDisplayName(s.name);
-        const initial = displayName.replace(/^(นาย|นาง|น\.ส\.)\s*/, '').charAt(0) || '?';
+        const numMatch = s.name.trim().match(/^(\d+)\./);
+        const initial = numMatch ? numMatch[1] : String(visibleStaff.indexOf(s) + 1);
         card.innerHTML = `
           <div class="staff-header">
             <div class="staff-info">
