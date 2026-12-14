@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POST Family Tracker — 10501 ปณฝ.ปณก.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --red: #ed1c24;
+      --red-dark: #c81018;
+      --red-soft: #fff1f2;
+      --navy: #1b2a6b;
+      --navy-dark: #121d4d;
+      --navy-soft: #eef2ff;
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warning: #d97706;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 60%, var(--navy) 100%);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 16px rgba(237, 28, 36, 0.22);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 16px;
+    }
+
+    /* Desktop Tabs / Mobile Bottom Nav */
+    .desktop-tabs {
+      display: none;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      box-shadow: 0 4px 12px rgba(27, 42, 107, 0.2);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 45;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    }
+    .bottom-nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 4px;
+      cursor: pointer;
+      border-radius: 10px;
+    }
+    .bottom-nav button.active {
+      color: var(--red);
+    }
+    .bottom-nav button svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    /* Cards & Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Summary Strip */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stat-box {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 2px;
+      line-height: 1.1;
+    }
+    .stat-value.red {
+      color: var(--red);
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 24px 16px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .upload-zone input[type="file"] {
+      display: none;
+    }
+    .upload-preview {
+      margin-top: 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .upload-preview.show {
+      display: flex;
+    }
+    .upload-preview img {
+      max-height: 260px;
+      max-width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #0f172a;
+    }
+
+    /* OCR Status */
+    .ocr-status {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 12px;
+      background: var(--navy-soft);
+      color: var(--navy);
+    }
+    .ocr-status.show {
+      display: flex;
+    }
+    .ocr-status.done {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .ocr-status.error {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(27, 42, 107, 0.25);
+      border-top-color: var(--navy);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--red);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .input, select {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, select:focus {
+      border-color: var(--navy);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, opacity 0.15s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--red), var(--red-dark));
+      color: #fff;
+      width: 100%;
+      box-shadow: 0 4px 14px rgba(237, 28, 36, 0.25);
+    }
+    .btn-secondary {
+      background: var(--navy-soft);
+      color: var(--navy);
+    }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 13px;
+      border-radius: 9px;
+    }
+
+    /* Staff Summary Accordion */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .filter-bar input[type="date"] {
+      width: auto;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+    .staff-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .staff-card {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .staff-card.open {
+      border-color: var(--navy);
+      box-shadow: 0 4px 14px rgba(27, 42, 107, 0.08);
+    }
+    .staff-header {
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fff;
+    }
+    .staff-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .staff-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--navy-soft);
+      color: var(--navy);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .staff-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .staff-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .count-toggle-btn {
+      background: var(--red-soft);
+      color: var(--red-dark);
+      border: 1.5px solid #fecdd3;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .count-toggle-btn:hover {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+    }
+    .staff-card.open .count-toggle-btn {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+    .staff-details {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 12px 14px;
+    }
+    .staff-card.open .staff-details {
+      display: block;
+    }
+    .day-group {
+      margin-bottom: 12px;
+    }
+    .day-group:last-child {
+      margin-bottom: 0;
+    }
+    .day-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy);
+      padding: 6px 10px;
+      background: var(--navy-soft);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .record-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+    .record-item:last-child {
+      margin-bottom: 0;
+    }
+    .record-thumb {
+      width: 52px;
+      height: 68px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      flex-shrink: 0;
+      background: #0f172a;
+    }
+    .record-meta {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .record-meta .r-no {
+      font-weight: 800;
+      color: var(--navy);
+      font-size: 14px;
+    }
+    .tier-badge {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--red);
+      color: #fff;
+      vertical-align: middle;
+    }
+    .tier-badge.blue { background: #2563eb; }
+    .tier-badge.gold { background: #d97706; }
+    .tier-badge.silver { background: #64748b; }
+    .del-btn {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+    }
+    .del-btn:hover {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    /* Staff Manager Chips & Long-press */
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .chip {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+    .chip:hover { border-color: #fda4af; }
+    .chip .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: rgba(237, 28, 36, 0.22);
+      pointer-events: none;
+      transition: width 0s;
+    }
+    .chip.holding .hold-fill {
+      width: 100%;
+      transition: width 0.7s linear;
+    }
+    .chip span, .chip small { position: relative; z-index: 1; }
+    .chip small { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    .hold-btn {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .hold-btn .hold-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.32);
+      pointer-events: none;
+      transition: width 0s;
+    }
+    .hold-btn.holding .hold-fill {
+      width: 100%;
+      transition: width 0.7s linear;
+    }
+    .hold-btn span { position: relative; z-index: 1; }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+    .log-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #fee2e2;
+      color: #b91c1c;
+      margin-right: 6px;
+    }
+    .log-badge.rec {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    /* Modal Lightbox */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal.show {
+      display: flex;
+    }
+    .modal-content {
+      background: #fff;
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 90vh;
+      overflow: auto;
+      padding: 16px;
+      position: relative;
+    }
+    .modal-content img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+    }
+    .modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 90;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* Responsive Desktop */
+    @media (min-width: 820px) {
+      body { padding-bottom: 32px; }
+      .bottom-nav { display: none; }
+      .desktop-tabs { display: flex; }
+      .grid-2 { grid-template-columns: 420px 1fr; align-items: start; }
+      .toast { bottom: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">PF</div>
+        <div>
+          <h1>POST Family Tracker</h1>
+          <p>รายงานประจำวัน &amp; ประวัติสมาชิก — 10501 ปณฝ.ปณก.</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="btnExport" title="สำรองข้อมูล JSON">ส่งออก JSON</button>
+        <label class="icon-btn" style="cursor:pointer;" title="นำเข้าข้อมูล JSON">
+          นำเข้า
+          <input type="file" id="inputImport" accept="application/json" style="display:none;" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top Summary Strip -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-label">ยอดวันนี้</div>
+        <div class="stat-value red" id="statToday">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">ยอดสะสมทั้งหมด</div>
+        <div class="stat-value" id="statAll">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">พนง. ที่มีผลงานวันนี้</div>
+        <div class="stat-value" id="statActiveStaff">0</div>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <div class="desktop-tabs">
+      <button class="tab-btn active" data-tab="main">บันทึก &amp; สรุปรายวัน</button>
+      <button class="tab-btn" data-tab="staff">จัดการรายชื่อ พนง.</button>
+    </div>
+
+    <!-- Main Section: Upload + Summary -->
+    <section class="section active" id="sec-main">
+      <div class="grid-2">
+        <!-- Left: Upload & Extract Form -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>รับข้อมูลจากภาพ POST Family</span>
+            <button class="btn btn-outline btn-sm" id="btnClearForm" type="button">ล้างฟอร์ม</button>
+          </h2>
+
+          <label class="upload-zone" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" />
+            <div style="font-size: 32px; line-height: 1; margin-bottom: 6px;">📷</div>
+            <div style="font-weight: 800; font-size: 15px; color: var(--navy);">แตะเพื่อเลือกรูปภาพ หรือ ถ่ายภาพหน้าจอ</div>
+            <div style="font-size: 12px; color: var(--muted); margin-top: 4px;">รองรับไฟล์ภาพ POST Family • ระบบจะอ่านข้อมูล 3 รายการให้อัตโนมัติ</div>
+          </label>
+
+          <div class="upload-preview" id="previewBox">
+            <img id="previewImg" alt="ตัวอย่างภาพที่อัปโหลด" />
+            <button type="button" class="btn btn-secondary btn-sm" id="btnReOcr">อ่านข้อมูลจากภาพอีกครั้ง (OCR)</button>
+          </div>
+
+          <div class="ocr-status" id="ocrStatus">
+            <div class="spinner" id="ocrSpinner"></div>
+            <span id="ocrText">กำลังสกัดข้อมูลจากภาพ...</span>
+          </div>
+
+          <form id="recordForm" style="margin-top: 14px;">
+            <div class="form-group">
+              <label for="fMemberNo">
+                <span class="step-num">1</span> หมายเลขสมาชิก (POST Family No.)
+              </label>
+              <input class="input" id="fMemberNo" type="text" placeholder="เช่น THP-56082131" required />
+            </div>
+
+            <div class="form-group">
+              <label for="fTier">
+                <span class="step-num">2</span> ระดับสมาชิก
+              </label>
+              <input class="input" id="fTier" type="text" list="tierOptions" placeholder="เช่น RED BOX" value="RED BOX" required />
+              <datalist id="tierOptions">
+                <option value="RED BOX"></option>
+                <option value="BLUE BOX"></option>
+                <option value="SILVER BOX"></option>
+                <option value="GOLD BOX"></option>
+                <option value="PLATINUM BOX"></option>
+              </datalist>
+            </div>
+
+            <div class="form-group">
+              <label for="fFullName">
+                <span class="step-num">3</span> ชื่อ-นามสกุล
+              </label>
+              <input class="input" id="fFullName" type="text" placeholder="เช่น สมยศ ยุชัย" required />
+            </div>
+
+            <div class="row-2">
+              <div class="form-group">
+                <label for="fStaff">พนง. ที่หามา</label>
+                <select id="fStaff" required></select>
+              </div>
+              <div class="form-group">
+                <label for="fDate">วันที่บันทึก</label>
+                <input class="input" id="fDate" type="date" required />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">บันทึกข้อมูล + แนบรูปภาพ</button>
+          </form>
+        </div>
+
+        <!-- Right: Daily & All-time Staff Summary -->
+        <div class="card">
+          <h2 class="card-title">
+            <span>สรุปรายชื่อ พนง.</span>
+            <span style="font-size: 12px; font-weight: 600; color: var(--muted);">กดปุ่มจำนวนรวมเพื่อดูแต่ละวัน</span>
+          </h2>
+
+          <div class="filter-bar">
+            <label style="font-size: 13px; font-weight: 700; color: var(--muted);">สรุปประจำวันที่:</label>
+            <input class="input" type="date" id="filterDate" />
+            <button type="button" class="btn btn-outline btn-sm" id="btnToday">วันนี้</button>
+          </div>
+
+          <div class="staff-list" id="staffSummaryList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Staff Management Section -->
+    <section class="section" id="sec-staff">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">จัดการรายชื่อพนักงาน (พนง.)</h2>
+          <p style="margin:-6px 0 12px; font-size:13px; color:var(--muted);">
+            <strong>วิธีใช้งาน:</strong> กดปุ่ม <strong>ค้างไว้ ~1 วินาที</strong> เพื่อเพิ่ม หรือ กดที่ชื่อ พนง. <strong>ค้างไว้</strong> เพื่อลบ (ระบบจะถามยืนยันก่อนทุกครั้ง)
+          </p>
+          <div style="display:flex; gap:8px;">
+            <input class="input" id="newStaffName" type="text" placeholder="พิมพ์ชื่อ พนง. เช่น สมชาย / พี่นิด" />
+            <button type="button" id="btnHoldAddStaff" class="btn btn-primary hold-btn" style="width:auto; white-space:nowrap;">
+              <div class="hold-fill"></div>
+              <span>กดค้าง + เพิ่ม พนง.</span>
+            </button>
+          </div>
+          <div class="chip-list" id="staffChipList"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span>ประวัติการลบ</span>
+            <span style="font-size:12px; font-weight:600; color:var(--muted);" id="deleteLogCount">0 รายการ</span>
+          </h2>
+          <div class="log-list" id="deleteLogList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="active" data-tab="main">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
+      <span>บันทึก &amp; สรุป</span>
+    </button>
+    <button data-tab="staff">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>รายชื่อ พนง.</span>
+    </button>
+  </nav>
+
+  <!-- Image Lightbox Modal -->
+  <div class="modal" id="imgModal">
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <div id="modalCaption" style="font-weight:800; color:var(--navy); margin-bottom:10px; padding-right:36px; font-size:15px;"></div>
+      <img id="modalImg" alt="รูปภาพแนบ" />
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ==================== IndexedDB Helper ====================
+    const DB_NAME = 'PostFamilyTrackerDB';
+    const DB_VERSION = 2;
+    let db;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('records')) {
+            d.createObjectStore('records', { keyPath: 'id' });
+          }
+          if (!d.objectStoreNames.contains('meta')) {
+            d.createObjectStore('meta', { keyPath: 'key' });
+          }
+          if (!d.objectStoreNames.contains('deleteLogs')) {
+            d.createObjectStore('deleteLogs', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGetAll(store) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(store, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbDelete(store, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // ==================== App State ====================
+    const DEFAULT_STAFF_LIST = [
+      '1. นายคุณวุฒิ ยุชัย (379773)',
+      '2. นายประจักษ์ ทับมาโนช (272595)',
+      '3. น.ส.สิริวิชชา โพธิ์พันธ์ (10000679)',
+      '4. น.ส.เนาวศิริ สมองาม (444103)',
+      '5. นายศุภณัฐ มีหิรัญ (550233)',
+      '6. นายวัชรพงศ์ รัตนะเรืองโชติ (428284)',
+      '7. น.ส.จุฑารัตน์ ศรีวิไล (512530)',
+      '8. น.ส.ชลธิชา บุญโท (440880)',
+      '9. นายสมัคร มิสกิจ (362353)',
+      '10. นายอัมรินทร์ ใช้ประทุม (431006)',
+      '11. น.ส.เสาวลักษณ์ สีโคตร (จ้างเหมา)',
+      '12. น.ส.นิภาภรณ์ จันทร์ทิพย์ (481344)',
+      '13. น.ส.ปุณณดา อัครวรัญ (จ้างเหมา)'
+    ];
+    let records = [];
+    let deleteLogs = [];
+    let staffList = [...DEFAULT_STAFF_LIST];
+    let currentImageDataUrl = '';
+    const expandedStaff = new Set(); // เริ่มต้นซ่อนทั้งหมด
+
+    // Long-press helper (~700ms) for both mouse and touch
+    function attachLongPress(el, onComplete, duration = 700) {
+      let timer = null;
+      const start = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        el.classList.add('holding');
+        timer = setTimeout(() => {
+          el.classList.remove('holding');
+          timer = null;
+          onComplete();
+        }, duration);
+      };
+      const cancel = () => {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        el.classList.remove('holding');
+      };
+      el.addEventListener('mousedown', start);
+      el.addEventListener('touchstart', start, { passive: true });
+      ['mouseup', 'mouseleave', 'touchend', 'touchcancel', 'touchmove'].forEach(ev => {
+        el.addEventListener(ev, cancel);
+      });
+    }
+
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      return `${d} ${months[m - 1]} ${y + 543}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    // ==================== Image Compression ====================
+    function compressImage(file, maxW = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== OCR Extraction ====================
+    function parsePostFamilyText(rawText) {
+      const text = rawText.replace(/\r/g, '\n');
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+      // 1. หมายเลขสมาชิก (POST Family No.) e.g. THP-56082131
+      let memberNo = '';
+      const noMatch = text.match(/THP[\s\-–_]*([0-9OIl]{6,12})/i);
+      if (noMatch) {
+        const digits = noMatch[1].replace(/O/gi, '0').replace(/[Il]/g, '1');
+        memberNo = `THP-${digits}`;
+      }
+
+      // 2. ระดับสมาชิก e.g. RED BOX, BLUE BOX, SILVER BOX, GOLD BOX, PLATINUM BOX
+      let tier = 'RED BOX';
+      const tierMatch = text.match(/\b(RED|BLUE|SILVER|GOLD|PLATINUM)\s*BOX\b/i);
+      if (tierMatch) {
+        tier = `${tierMatch[1].toUpperCase()} BOX`;
+      }
+
+      // 3. ชื่อ-นามสกุล (มักอยู่บรรทัดเหนือเบอร์โทร 0XX-XXX-XX15)
+      let fullName = '';
+      const phoneIdx = lines.findIndex(l => /0\d{2}[\s\-]*[xX\d]{3}[\s\-]*[xX\d]{4}/.test(l));
+      if (phoneIdx > 0) {
+        for (let i = phoneIdx - 1; i >= Math.max(0, phoneIdx - 3); i--) {
+          const candidate = lines[i]
+            .replace(/คิวอาร์โค้ด|QR|RED\s*BOX|เช็กอิน|POST\s*Family/gi, '')
+            .replace(/[^ก-๙a-zA-Z\s\.]/g, '')
+            .trim();
+          if (candidate.length >= 4 && /\s/.test(candidate)) {
+            fullName = candidate;
+            break;
+          }
+        }
+      }
+      if (!fullName) {
+        // Fallback: หาบรรทัดที่มีชื่อ-นามสกุลภาษาไทย 2 คำ
+        const blacklist = /ยอดใช้จ่าย|คะแนน|หมดอายุ|ภารกิจ|สมาชิก|ระดับ|หน้าหลัก|สิทธิพิเศษ|โปรไฟล์|เช็กอิน|คิวอาร์|ปัจจุบัน|ไปทำภารกิจ/;
+        for (const l of lines) {
+          if (blacklist.test(l)) continue;
+          const m = l.match(/([ก-๙]{2,}\s+[ก-๙]{2,})/);
+          if (m) {
+            fullName = m[1].trim();
+            break;
+          }
+        }
+      }
+
+      return { memberNo, tier, fullName };
+    }
+
+    async function runOcr(imageDataUrl) {
+      const statusBox = document.getElementById('ocrStatus');
+      const spinner = document.getElementById('ocrSpinner');
+      const ocrText = document.getElementById('ocrText');
+
+      statusBox.className = 'ocr-status show';
+      spinner.style.display = 'block';
+      ocrText.textContent = 'กำลังอ่านข้อมูลจากภาพ (ครั้งแรกอาจใช้เวลาสักครู่)...';
+
+      try {
+        const result = await Tesseract.recognize(imageDataUrl, 'tha+eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              ocrText.textContent = `กำลังสกัดข้อมูลจากภาพ... ${Math.round((m.progress || 0) * 100)}%`;
+            }
+          }
+        });
+
+        const parsed = parsePostFamilyText(result.data.text || '');
+        if (parsed.memberNo) document.getElementById('fMemberNo').value = parsed.memberNo;
+        if (parsed.tier) document.getElementById('fTier').value = parsed.tier;
+        if (parsed.fullName) document.getElementById('fFullName').value = parsed.fullName;
+
+        spinner.style.display = 'none';
+        statusBox.className = 'ocr-status show done';
+        ocrText.textContent = 'สกัดข้อมูลเสร็จแล้ว กรุณาตรวจสอบความถูกต้องก่อนกดบันทึก';
+      } catch (err) {
+        console.error(err);
+        spinner.style.display = 'none';
+        statusBox.className = 'ocr-status show error';
+        ocrText.textContent = 'ไม่สามารถอ่านภาพอัตโนมัติได้ สามารถพิมพ์กรอกข้อมูล 3 ช่องด้านล่างได้เลย';
+      }
+    }
+
+    // ==================== Rendering ====================
+    function renderStaffOptions() {
+      const sel = document.getElementById('fStaff');
+      const prev = sel.value;
+      sel.innerHTML = '';
+      staffList.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      if (prev && staffList.includes(prev)) sel.value = prev;
+
+      const chipList = document.getElementById('staffChipList');
+      chipList.innerHTML = '';
+      staffList.forEach(name => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.title = 'กดค้างเพื่อลบพนักงาน';
+        chip.innerHTML = `<div class="hold-fill"></div><span>${escapeHtml(name)}</span><small>(กดค้างเพื่อลบ)</small>`;
+        attachLongPress(chip, () => removeStaff(name));
+        chipList.appendChild(chip);
+      });
+    }
+
+    function formatDateTimeThai(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      const datePart = formatThaiDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${datePart} ${hh}:${mm} น.`;
+    }
+
+    function renderDeleteLogs() {
+      const listEl = document.getElementById('deleteLogList');
+      const countEl = document.getElementById('deleteLogCount');
+      const sorted = [...deleteLogs].sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
+      countEl.textContent = `${sorted.length} รายการ`;
+      listEl.innerHTML = '';
+      if (sorted.length === 0) {
+        listEl.innerHTML = '<div class="empty-state" style="padding:18px;">ยังไม่มีประวัติการลบ</div>';
+        return;
+      }
+      sorted.forEach(log => {
+        const item = document.createElement('div');
+        item.className = 'log-item';
+        const isStaff = log.type === 'staff';
+        const title = isStaff
+          ? `พนง.: <strong>${escapeHtml(log.staffName)}</strong>`
+          : `สมาชิก: <strong>${escapeHtml(log.record?.memberNo || '-')}</strong> (${escapeHtml(log.record?.fullName || '-')}) — พนง. ${escapeHtml(log.record?.staffName || '-')}`;
+        item.innerHTML = `
+          <div style="min-width:0;">
+            <div>
+              <span class="log-badge ${isStaff ? '' : 'rec'}">${isStaff ? 'ลบ พนง.' : 'ลบรายการ'}</span>
+              <span>${title}</span>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;">ลบเมื่อ: ${formatDateTimeThai(log.deletedAt)}</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-restore="${log.id}">กู้คืน</button>
+        `;
+        item.querySelector('[data-restore]').addEventListener('click', () => restoreDeletedLog(log));
+        listEl.appendChild(item);
+      });
+    }
+
+    async function addDeleteLog(entry) {
+      const log = {
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        deletedAt: new Date().toISOString(),
+        ...entry
+      };
+      await dbPut('deleteLogs', log);
+      deleteLogs.push(log);
+      renderDeleteLogs();
+    }
+
+    async function restoreDeletedLog(log) {
+      if (!confirm('ต้องการกู้คืนข้อมูลรายการนี้ใช่หรือไม่?')) return;
+      if (log.type === 'staff') {
+        if (!staffList.includes(log.staffName)) {
+          staffList.push(log.staffName);
+          await saveStaffList();
+        }
+      } else if (log.type === 'record' && log.record) {
+        await dbPut('records', log.record);
+        if (!records.some(r => r.id === log.record.id)) {
+          records.push(log.record);
+        }
+        renderSummary();
+      }
+      await dbDelete('deleteLogs', log.id);
+      deleteLogs = deleteLogs.filter(l => l.id !== log.id);
+      renderDeleteLogs();
+      showToast('กู้คืนข้อมูลเรียบร้อยแล้ว');
+    }
+
+    function tierClass(tier) {
+      const t = (tier || '').toUpperCase();
+      if (t.includes('BLUE')) return 'blue';
+      if (t.includes('GOLD')) return 'gold';
+      if (t.includes('SILVER')) return 'silver';
+      return '';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderSummary() {
+      const selectedDate = document.getElementById('filterDate').value || getTodayStr();
+      const todayStr = getTodayStr();
+
+      // Stats
+      const todayRecords = records.filter(r => r.date === todayStr);
+      const activeStaffToday = new Set(todayRecords.map(r => r.staffName));
+      document.getElementById('statToday').textContent = todayRecords.length;
+      document.getElementById('statAll').textContent = records.length;
+      document.getElementById('statActiveStaff').textContent = activeStaffToday.size;
+
+      // Group all records by staff
+      const allStaffNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
+      const staffData = allStaffNames.map(name => {
+        const allForStaff = records.filter(r => r.staffName === name);
+        const dayForStaff = allForStaff.filter(r => r.date === selectedDate);
+        return {
+          name,
+          dayCount: dayForStaff.length,
+          totalCount: allForStaff.length,
+          allRecords: allForStaff.sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
+        };
+      });
+
+      // Sort: คนที่มีผลงานในวันที่เลือกขึ้นก่อน -> ตามด้วยยอดรวมมากไปน้อย
+      staffData.sort((a, b) => (b.dayCount - a.dayCount) || (b.totalCount - a.totalCount) || a.name.localeCompare(b.name, 'th'));
+
+      const listEl = document.getElementById('staffSummaryList');
+      listEl.innerHTML = '';
+
+      const visibleStaff = staffData.filter(s => s.totalCount > 0 || staffList.includes(s.name));
+      if (visibleStaff.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">ยังไม่มีข้อมูลพนักงาน กรุณาเพิ่มรายชื่อ พนง. หรือบันทึกข้อมูลแรก</div>';
+        return;
+      }
+
+      visibleStaff.forEach(s => {
+        const isOpen = expandedStaff.has(s.name);
+        const card = document.createElement('div');
+        card.className = `staff-card ${isOpen ? 'open' : ''}`;
+
+        // Group this staff's records by date (descending)
+        const byDate = {};
+        s.allRecords.forEach(r => {
+          if (!byDate[r.date]) byDate[r.date] = [];
+          byDate[r.date].push(r);
+        });
+        const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+
+        let detailsHtml = '';
+        if (sortedDates.length === 0) {
+          detailsHtml = '<div class="empty-state" style="padding:14px;">ยังไม่มีประวัติการหาสมาชิก</div>';
+        } else {
+          detailsHtml = sortedDates.map(d => {
+            const items = byDate[d];
+            const itemsHtml = items.map(r => `
+              <div class="record-item">
+                ${r.imageDataUrl
+                  ? `<img class="record-thumb" src="${r.imageDataUrl}" data-id="${r.id}" alt="รูปแนบ" />`
+                  : `<div class="record-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;background:#f1f5f9;">ไม่มีรูป</div>`
+                }
+                <div class="record-meta">
+                  <div class="r-no">1. ${escapeHtml(r.memberNo)}</div>
+                  <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span></div>
+                  <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
+                </div>
+                <button class="del-btn" data-del="${r.id}" title="ลบรายการนี้">🗑</button>
+              </div>
+            `).join('');
+
+            return `
+              <div class="day-group">
+                <div class="day-group-header">
+                  <span>📅 ${formatThaiDate(d)}</span>
+                  <span>ได้ ${items.length} คน</span>
+                </div>
+                ${itemsHtml}
+              </div>
+            `;
+          }).join('');
+        }
+
+        const initial = s.name.trim().charAt(0) || '?';
+        card.innerHTML = `
+          <div class="staff-header">
+            <div class="staff-info">
+              <div class="staff-avatar">${escapeHtml(initial)}</div>
+              <div style="min-width:0;">
+                <div class="staff-name">${escapeHtml(s.name)}</div>
+                <div class="staff-sub">วันที่ ${formatThaiDate(selectedDate)}: <strong style="color:var(--red);">${s.dayCount} คน</strong></div>
+              </div>
+            </div>
+            <button type="button" class="count-toggle-btn" data-toggle="${escapeHtml(s.name)}">
+              <span>รวม ${s.totalCount} คน</span>
+              <span>${isOpen ? '▲' : '▼'}</span>
+            </button>
+          </div>
+          <div class="staff-details">
+            ${detailsHtml}
+          </div>
+        `;
+
+        // Toggle expand/collapse on clicking total count button
+        card.querySelector('[data-toggle]').addEventListener('click', () => {
+          if (expandedStaff.has(s.name)) expandedStaff.delete(s.name);
+          else expandedStaff.add(s.name);
+          renderSummary();
+        });
+
+        // Image preview click
+        card.querySelectorAll('.record-thumb[data-id]').forEach(img => {
+          img.addEventListener('click', () => {
+            const rec = records.find(r => r.id === img.dataset.id);
+            if (rec) openImageModal(rec);
+          });
+        });
+
+        // Delete record click
+        card.querySelectorAll('[data-del]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const targetRec = records.find(r => r.id === btn.dataset.del);
+            if (!targetRec) return;
+            if (!confirm(`ยืนยันการลบรายการ ${targetRec.memberNo} (${targetRec.fullName}) ใช่หรือไม่?`)) return;
+            await addDeleteLog({ type: 'record', record: targetRec });
+            await dbDelete('records', targetRec.id);
+            records = records.filter(r => r.id !== targetRec.id);
+            renderSummary();
+            showToast('ลบรายการแล้ว (เก็บประวัติการลบไว้ให้)');
+          });
+        });
+
+        listEl.appendChild(card);
+      });
+    }
+
+    function openImageModal(rec) {
+      document.getElementById('modalCaption').textContent =
+        `1. ${rec.memberNo} | 2. ${rec.tier} | 3. ${rec.fullName} (${rec.staffName} • ${formatThaiDate(rec.date)})`;
+      document.getElementById('modalImg').src = rec.imageDataUrl;
+      document.getElementById('imgModal').classList.add('show');
+    }
+
+    // ==================== Staff Management ====================
+    async function saveStaffList() {
+      await dbPut('meta', { key: 'staffList', value: staffList });
+      renderStaffOptions();
+      renderSummary();
+    }
+
+    async function removeStaff(name) {
+      if (staffList.length <= 1) {
+        showToast('ต้องมีรายชื่อ พนง. อย่างน้อย 1 คน');
+        return;
+      }
+      if (!confirm(`ยืนยันการลบพนักงาน "${name}" ออกจากรายชื่อใช่หรือไม่?\n(ประวัติผลงานเดิมยังอยู่ และจะบันทึกประวัติการลบไว้ให้)`)) return;
+      staffList = staffList.filter(s => s !== name);
+      await addDeleteLog({ type: 'staff', staffName: name });
+      await saveStaffList();
+      showToast(`ลบ "${name}" แล้ว (เก็บประวัติการลบไว้ให้)`);
+    }
+
+    async function addStaffWithConfirm() {
+      const input = document.getElementById('newStaffName');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('กรุณาพิมพ์ชื่อ พนง. ก่อนกดค้างเพื่อเพิ่ม');
+        input.focus();
+        return;
+      }
+      if (staffList.includes(name)) {
+        showToast('มีรายชื่อนี้อยู่แล้ว');
+        return;
+      }
+      if (!confirm(`ยืนยันการเพิ่มพนักงาน "${name}" ใช่หรือไม่?`)) return;
+      staffList.push(name);
+      input.value = '';
+      await saveStaffList();
+      showToast(`เพิ่มพนักงาน "${name}" แล้ว`);
+    }
+
+    // ==================== Events ====================
+    function setupEvents() {
+      // Tabs (Desktop + Mobile)
+      document.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+          document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === `sec-${target}`));
+        });
+      });
+
+      // File Upload
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('dropZone');
+
+      async function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) return;
+        currentImageDataUrl = await compressImage(file);
+        document.getElementById('previewImg').src = currentImageDataUrl;
+        document.getElementById('previewBox').classList.add('show');
+        runOcr(currentImageDataUrl);
+      }
+
+      fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+      dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        handleFile(e.dataTransfer.files[0]);
+      });
+
+      document.getElementById('btnReOcr').addEventListener('click', () => {
+        if (currentImageDataUrl) runOcr(currentImageDataUrl);
+      });
+
+      document.getElementById('btnClearForm').addEventListener('click', clearForm);
+
+      // Submit Record
+      document.getElementById('recordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const memberNo = document.getElementById('fMemberNo').value.trim();
+        const tier = document.getElementById('fTier').value.trim() || 'RED BOX';
+        const fullName = document.getElementById('fFullName').value.trim();
+        const staffName = document.getElementById('fStaff').value;
+        const date = document.getElementById('fDate').value || getTodayStr();
+
+        const rec = {
+          id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          memberNo,
+          tier,
+          fullName,
+          staffName,
+          date,
+          imageDataUrl: currentImageDataUrl,
+          createdAt: new Date().toISOString()
+        };
+
+        await dbPut('records', rec);
+        records.push(rec);
+        clearForm(false);
+        renderSummary();
+        showToast(`บันทึก ${memberNo} ให้ ${staffName} แล้ว`);
+      });
+
+      // Date Filter
+      document.getElementById('filterDate').addEventListener('change', renderSummary);
+      document.getElementById('btnToday').addEventListener('click', () => {
+        document.getElementById('filterDate').value = getTodayStr();
+        renderSummary();
+      });
+
+      // Add Staff (Long-press + confirm)
+      attachLongPress(document.getElementById('btnHoldAddStaff'), addStaffWithConfirm);
+
+      // Modal Close
+      document.getElementById('modalClose').addEventListener('click', () => {
+        document.getElementById('imgModal').classList.remove('show');
+      });
+      document.getElementById('imgModal').addEventListener('click', (e) => {
+        if (e.target.id === 'imgModal') e.currentTarget.classList.remove('show');
+      });
+
+      // Export JSON
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const payload = { version: 2, exportedAt: new Date().toISOString(), staffList, records, deleteLogs };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `post-family-backup-${getTodayStr()}.json`;
+        a.click();
+        showToast('ส่งออกไฟล์สำรองข้อมูลแล้ว');
+      });
+
+      // Import JSON
+      document.getElementById('inputImport').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (Array.isArray(data.staffList)) {
+            staffList = Array.from(new Set([...staffList, ...data.staffList]));
+            await dbPut('meta', { key: 'staffList', value: staffList });
+          }
+          if (Array.isArray(data.records)) {
+            for (const r of data.records) {
+              if (r.id) await dbPut('records', r);
+            }
+            records = await dbGetAll('records');
+          }
+          if (Array.isArray(data.deleteLogs)) {
+            for (const l of data.deleteLogs) {
+              if (l.id) await dbPut('deleteLogs', l);
+            }
+            deleteLogs = await dbGetAll('deleteLogs');
+          }
+          renderStaffOptions();
+          renderSummary();
+          renderDeleteLogs();
+          showToast('นำเข้าข้อมูลเรียบร้อย');
+        } catch (err) {
+          showToast('ไฟล์นำเข้าไม่ถูกต้อง');
+        }
+        e.target.value = '';
+      });
+    }
+
+    function clearForm(resetDateAndStaff = true) {
+      document.getElementById('fMemberNo').value = '';
+      document.getElementById('fTier').value = 'RED BOX';
+      document.getElementById('fFullName').value = '';
+      document.getElementById('fileInput').value = '';
+      currentImageDataUrl = '';
+      document.getElementById('previewBox').classList.remove('show');
+      document.getElementById('ocrStatus').className = 'ocr-status';
+      if (resetDateAndStaff) {
+        document.getElementById('fDate').value = getTodayStr();
+      }
+    }
+
+    // ==================== Init ====================
+    (async function init() {
+      db = await openDB();
+      records = await dbGetAll('records');
+      deleteLogs = await dbGetAll('deleteLogs');
+      const metas = await dbGetAll('meta');
+      const savedStaff = metas.find(m => m.key === 'staffList');
+      const isOldPlaceholder = savedStaff && Array.isArray(savedStaff.value) &&
+        savedStaff.value.length === 3 && savedStaff.value[0] === 'พนง. 1';
+      if (savedStaff && Array.isArray(savedStaff.value) && savedStaff.value.length > 0 && !isOldPlaceholder) {
+        staffList = savedStaff.value;
+      } else {
+        staffList = [...DEFAULT_STAFF_LIST];
+        await dbPut('meta', { key: 'staffList', value: staffList });
+      }
+
+      const today = getTodayStr();
+      document.getElementById('fDate').value = today;
+      document.getElementById('filterDate').value = today;
+
+      renderStaffOptions();
+      renderSummary();
+      renderDeleteLogs();
+      setupEvents();
+    })();
+  </script>
+</body>
+</html>
