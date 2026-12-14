@@ -1068,15 +1068,16 @@
         📋 รายงาน แผนก ลธ. (ส่ง LINE)
       </div>
       <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btnReportDay" style="flex:1;">สรุปทุกคน (1–13)</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnReportAll" style="flex:1;">รายละเอียดวันนี้</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnReportAll" style="flex:1;">รายละเอียดวันนี้</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnReportDay" style="flex:1;">สรุปทุกคน (1–13)</button>
       </div>
       <div style="margin-bottom:10px; border:1.5px solid var(--border); border-radius:12px; overflow:hidden; background:#f8fafc;">
         <img id="reportCardPreview" alt="การ์ดรายงาน แผนก ลธ." style="width:100%; display:block;" />
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <button type="button" class="btn btn-primary" id="btnShareCard" style="font-size:14px; padding:11px 10px;">📤 ส่ง/บันทึกรูปการ์ด</button>
-        <button type="button" class="btn btn-secondary" id="btnCopyReport" style="font-size:14px; padding:11px 10px;">📋 คัดลอกข้อความ</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px;">
+        <button type="button" class="btn btn-primary" id="btnDownloadCard" style="font-size:13px; padding:10px 6px;">💾 บันทึกรูป</button>
+        <button type="button" class="btn btn-secondary" id="btnShareCard" style="font-size:13px; padding:10px 6px;">📤 แชร์ LINE</button>
+        <button type="button" class="btn btn-outline" id="btnCopyReport" style="font-size:13px; padding:10px 6px;">📋 คัดลอก</button>
       </div>
       <div style="background:#f8fafc; border:1.5px solid #c7d2fe; border-radius:12px; padding:12px; margin-bottom:10px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
@@ -2520,8 +2521,8 @@
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
       });
 
-      // Dept ลธ. Report Modal
-      document.getElementById('btnOpenReport').addEventListener('click', () => openDeptReport('day'));
+      // Dept ลธ. Report Modal (default to รายละเอียดวันนี้)
+      document.getElementById('btnOpenReport').addEventListener('click', () => openDeptReport('all'));
       document.getElementById('btnReportDay').addEventListener('click', () => openDeptReport('day'));
       document.getElementById('btnReportAll').addEventListener('click', () => openDeptReport('all'));
       document.getElementById('reportModalClose').addEventListener('click', () => {
@@ -2529,6 +2530,15 @@
       });
       document.getElementById('reportModal').addEventListener('click', (e) => {
         if (e.target.id === 'reportModal') e.currentTarget.classList.remove('show');
+      });
+      document.getElementById('btnDownloadCard').addEventListener('click', () => {
+        if (!currentReportCanvas) return;
+        const selectedDate = document.getElementById('filterDate').value || getTodayStr();
+        const a = document.createElement('a');
+        a.href = currentReportCanvas.toDataURL('image/png');
+        a.download = `report-dept-${selectedDate}.png`;
+        a.click();
+        showToast('บันทึกรูปการ์ดรายงานแล้ว');
       });
       document.getElementById('btnShareCard').addEventListener('click', async () => {
         if (!currentReportCanvas) return;
