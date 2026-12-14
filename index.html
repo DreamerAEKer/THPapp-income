@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
   <style>
     :root {
       --red: #ed1c24;
@@ -869,6 +871,8 @@
           </svg>
         </button>
         <div class="gear-menu" id="gearMenu">
+          <div id="cloudStatusBadge" style="padding:8px 12px; font-size:12px; font-weight:700; color:var(--navy); background:var(--navy-soft); border-radius:8px; margin-bottom:2px;">☁️ กำลังเชื่อมต่อคลาวด์...</div>
+          <button type="button" class="gear-menu-item" id="btnSyncNow">🔄 ซิงก์ข้อมูลคลาวด์ทันที</button>
           <button type="button" class="gear-menu-item" id="btnExport">📤 ส่งออกข้อมูล (JSON)</button>
           <label class="gear-menu-item" style="cursor:pointer;">
             📥 นำเข้าข้อมูล (JSON)
@@ -1084,6 +1088,132 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // ==================== Firebase Cloud Sync (Separate Collections) ====================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDo0W-4JxD6GWPURTo8wFULxkgGUFnFf3Q",
+      authDomain: "postage-report-app.firebaseapp.com",
+      projectId: "postage-report-app",
+      storageBucket: "postage-report-app.firebasestorage.app",
+      messagingSenderId: "924193152164",
+      appId: "1:924193152164:web:017cc69b09fbf790881a31"
+    };
+    let fsDb = null;
+    const COL_RECORDS = 'thpapp_income_records';
+    const COL_META = 'thpapp_income_meta';
+    const COL_LOGS = 'thpapp_income_delete_logs';
+
+    function setCloudStatus(text, isOk = true) {
+      const el = document.getElementById('cloudStatusBadge');
+      if (!el) return;
+      el.textContent = text;
+      el.style.background = isOk ? '#dcfce7' : '#fef3c7';
+      el.style.color = isOk ? '#166534' : '#92400e';
+    }
+
+    function initFirebase() {
+      try {
+        if (!window.firebase) return null;
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fsDb = firebase.firestore();
+        setCloudStatus('☁️ เชื่อมต่อ Firebase แล้ว', true);
+        return fsDb;
+      } catch (e) {
+        console.error('Firebase init error:', e);
+        setCloudStatus('⚠️ โหมดออฟไลน์ (เก็บในเครื่อง)', false);
+        return null;
+      }
+    }
+
+    async function cloudPutRecord(rec) {
+      if (!fsDb) return;
+      try {
+        await fsDb.collection(COL_RECORDS).doc(rec.id).set(rec);
+        setCloudStatus('☁️ ซิงก์คลาวด์แล้ว', true);
+      } catch (e) {
+        console.error('cloudPutRecord error:', e);
+        setCloudStatus('⚠️ ซิงก์คลาวด์ไม่สำเร็จ', false);
+      }
+    }
+
+    async function cloudDeleteRecord(id) {
+      if (!fsDb) return;
+      try {
+        await fsDb.collection(COL_RECORDS).doc(id).delete();
+      } catch (e) {
+        console.error('cloudDeleteRecord error:', e);
+      }
+    }
+
+    async function cloudSaveStaffList(list) {
+      if (!fsDb) return;
+      try {
+        await fsDb.collection(COL_META).doc('staff').set({ staffList: list, updatedAt: new Date().toISOString() });
+      } catch (e) {
+        console.error('cloudSaveStaffList error:', e);
+      }
+    }
+
+    async function cloudPutDeleteLog(log) {
+      if (!fsDb) return;
+      try {
+        await fsDb.collection(COL_LOGS).doc(log.id).set(log);
+      } catch (e) {
+        console.error('cloudPutDeleteLog error:', e);
+      }
+    }
+
+    async function cloudRemoveDeleteLog(id) {
+      if (!fsDb) return;
+      try {
+        await fsDb.collection(COL_LOGS).doc(id).delete();
+      } catch (e) {
+        console.error('cloudRemoveDeleteLog error:', e);
+      }
+    }
+
+    function startCloudListeners() {
+      if (!fsDb) return;
+
+      // Real-time records sync
+      fsDb.collection(COL_RECORDS).onSnapshot(async (snap) => {
+        const cloudRecs = [];
+        snap.forEach(doc => cloudRecs.push(doc.data()));
+        // If cloud has records, sync them locally
+        records = cloudRecs;
+        for (const r of cloudRecs) {
+          if (r && r.id) await dbPut('records', r);
+        }
+        renderSummary();
+        setCloudStatus(`☁️ ซิงก์คลาวด์แล้ว (${cloudRecs.length} รายการ)`, true);
+      }, (err) => {
+        console.error('Records listener error:', err);
+        setCloudStatus('⚠️ ซิงก์คลาวด์ขัดข้อง', false);
+      });
+
+      // Real-time staff list sync
+      fsDb.collection(COL_META).doc('staff').onSnapshot(async (doc) => {
+        if (doc.exists && Array.isArray(doc.data().staffList) && doc.data().staffList.length > 0) {
+          staffList = doc.data().staffList;
+          await dbPut('meta', { key: 'staffList', value: staffList });
+          renderStaffOptions();
+          renderSummary();
+        } else {
+          await cloudSaveStaffList(staffList);
+        }
+      });
+
+      // Real-time delete logs sync
+      fsDb.collection(COL_LOGS).onSnapshot(async (snap) => {
+        const cloudLogs = [];
+        snap.forEach(doc => cloudLogs.push(doc.data()));
+        deleteLogs = cloudLogs;
+        for (const l of cloudLogs) {
+          if (l && l.id) await dbPut('deleteLogs', l);
+        }
+        renderDeleteLogs();
+      });
+    }
+
     // ==================== IndexedDB Helper ====================
     const DB_NAME = 'PostFamilyTrackerDB';
     const DB_VERSION = 2;
@@ -1221,7 +1351,7 @@
       });
     }
 
-    function compressImageElement(img, maxW = 900, quality = 0.78) {
+    function compressImageElement(img, maxW = 720, quality = 0.68) {
       const scale = Math.min(1, maxW / img.width);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
@@ -1483,6 +1613,7 @@
         ...entry
       };
       await dbPut('deleteLogs', log);
+      await cloudPutDeleteLog(log);
       deleteLogs.push(log);
       renderDeleteLogs();
     }
@@ -1496,12 +1627,14 @@
         }
       } else if (log.type === 'record' && log.record) {
         await dbPut('records', log.record);
+        await cloudPutRecord(log.record);
         if (!records.some(r => r.id === log.record.id)) {
           records.push(log.record);
         }
         renderSummary();
       }
       await dbDelete('deleteLogs', log.id);
+      await cloudRemoveDeleteLog(log.id);
       deleteLogs = deleteLogs.filter(l => l.id !== log.id);
       renderDeleteLogs();
       showToast('กู้คืนข้อมูลเรียบร้อยแล้ว');
@@ -1676,6 +1809,7 @@
             if (!confirm(`ยืนยันการลบรายการ ${targetRec.memberNo} (${targetRec.fullName}) ใช่หรือไม่?`)) return;
             await addDeleteLog({ type: 'record', record: targetRec });
             await dbDelete('records', targetRec.id);
+            await cloudDeleteRecord(targetRec.id);
             records = records.filter(r => r.id !== targetRec.id);
             renderSummary();
             showToast('ลบรายการแล้ว (เก็บประวัติการลบไว้ให้)');
@@ -2074,6 +2208,7 @@
     // ==================== Staff Management ====================
     async function saveStaffList() {
       await dbPut('meta', { key: 'staffList', value: staffList });
+      await cloudSaveStaffList(staffList);
       renderStaffOptions();
       renderSummary();
     }
@@ -2213,10 +2348,11 @@
         };
 
         await dbPut('records', rec);
-        records.push(rec);
+        await cloudPutRecord(rec);
+        if (!records.some(r => r.id === rec.id)) records.push(rec);
         clearForm(false);
         renderSummary();
-        showToast(`บันทึก ${memberNo} ให้ ${staffName} แล้ว`);
+        showToast(`บันทึก ${memberNo} และซิงก์คลาวด์แล้ว`);
       });
 
       // Date Filter & Sort
@@ -2312,6 +2448,20 @@
         }
       });
 
+      // Sync Now button
+      document.getElementById('btnSyncNow').addEventListener('click', async () => {
+        gearMenu.classList.remove('show');
+        btnGear.classList.remove('open');
+        if (!fsDb) initFirebase();
+        if (fsDb) {
+          for (const r of records) await cloudPutRecord(r);
+          await cloudSaveStaffList(staffList);
+          showToast('ซิงก์ข้อมูลขึ้นคลาวด์เรียบร้อย');
+        } else {
+          showToast('ไม่สามารถเชื่อมต่อคลาวด์ได้');
+        }
+      });
+
       // Export JSON
       document.getElementById('btnExport').addEventListener('click', () => {
         gearMenu.classList.remove('show');
@@ -2400,6 +2550,11 @@
       renderSummary();
       renderDeleteLogs();
       setupEvents();
+
+      // Connect Firebase & start real-time cloud sync
+      if (initFirebase()) {
+        startCloudListeners();
+      }
     })();
   </script>
 </body>
