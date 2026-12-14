@@ -1056,19 +1056,28 @@
     </div>
   </div>
 
-  <!-- Department ลธ. Report Modal (Text-only, No Images) -->
+  <!-- Department ลธ. Report Modal (LINE Card + Text) -->
   <div class="modal" id="reportModal">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 560px;">
       <button class="modal-close" id="reportModalClose">&times;</button>
       <div style="font-weight:800; color:var(--navy); font-size:17px; margin-bottom:10px; padding-right:36px;">
-        📋 รายงาน แผนก ลธ.
+        📋 รายงาน แผนก ลธ. (ส่ง LINE)
       </div>
-      <div style="display:flex; gap:8px; margin-bottom:6px;">
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
         <button type="button" class="btn btn-secondary btn-sm" id="btnReportDay" style="flex:1;">ประจำวันที่เลือก</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnReportAll" style="flex:1;">สะสมทั้งหมด</button>
       </div>
-      <div class="report-pre" id="reportText"></div>
-      <button type="button" class="btn btn-primary" id="btnCopyReport">คัดลอกรายงาน (ส่ง LINE)</button>
+      <div style="margin-bottom:10px; border:1.5px solid var(--border); border-radius:12px; overflow:hidden; background:#f8fafc;">
+        <img id="reportCardPreview" alt="การ์ดรายงาน แผนก ลธ." style="width:100%; display:block;" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+        <button type="button" class="btn btn-primary" id="btnShareCard" style="font-size:14px; padding:11px 10px;">📤 ส่ง/บันทึกรูปการ์ด</button>
+        <button type="button" class="btn btn-secondary" id="btnCopyReport" style="font-size:14px; padding:11px 10px;">📋 คัดลอกข้อความ</button>
+      </div>
+      <details style="font-size:13px; color:var(--muted);">
+        <summary style="cursor:pointer; font-weight:700; padding:4px 0;">ดูแบบข้อความล้วน</summary>
+        <div class="report-pre" id="reportText" style="margin-top:6px;"></div>
+      </details>
     </div>
   </div>
 
@@ -1672,6 +1681,7 @@
     }
 
     let currentReportMode = 'day';
+    let currentReportCanvas = null;
 
     function buildDeptReportText(mode) {
       const selectedDate = document.getElementById('filterDate').value || getTodayStr();
@@ -1684,23 +1694,22 @@
         : `ยอดสะสมทั้งหมด (ณ วันที่ ${formatThaiDate(getTodayStr())})`;
 
       const lines = [];
-      lines.push(`รายงาน แผนก ลธ.`);
+      lines.push(`📋 รายงาน แผนก ลธ.`);
       lines.push(`ยอดโหลดแอป Thailand Post (10501 ปณฝ.ปณก.)`);
       lines.push(headerDate);
-      lines.push(`รวมทั้งหมด: ${targetRecs.length} คน`);
+      lines.push(`ยอด${mode === 'day' ? 'วันนี้' : 'สะสม'}: ${targetRecs.length} คน | สะสมทั้งหมด: ${records.length} คน`);
       lines.push(`────────────────────`);
 
-      // เรียงรายชื่อ พนง. ตามลำดับ
-      const allNames = Array.from(new Set([...staffList, ...targetRecs.map(r => r.staffName)]));
-      lines.push(`สรุปรายชื่อ พนง. และยอดโหลดแอป:`);
+      const allNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
       allNames.forEach((rawName, idx) => {
-        const staffRecs = targetRecs.filter(r => r.staffName === rawName);
+        const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
+        const totalCnt = records.filter(r => r.staffName === rawName).length;
         const cleanName = formatStaffDisplayName(rawName);
-        lines.push(`${idx + 1}. ${cleanName} : ${staffRecs.length} คน`);
+        lines.push(`${idx + 1}. ${cleanName} (รวม ${totalCnt}) — วันนี้ ${dayCnt} คน`);
       });
 
       lines.push(`────────────────────`);
-      lines.push(`รายละเอียดข้อมูลสมาชิกที่สกัดได้:`);
+      lines.push(`รายละเอียดที่สกัดได้:`);
       if (targetRecs.length === 0) {
         lines.push(`(ยังไม่มีรายการ)`);
       } else {
@@ -1713,11 +1722,228 @@
           lines.push(`\n▸ ${cleanName} (${staffRecs.length} คน)`);
           staffRecs.forEach((r, i) => {
             const dateTag = mode === 'all' ? ` [${formatThaiDate(r.date)}]` : '';
-            lines.push(`   ${i + 1}) ${r.memberNo} | ${r.tier} | ${r.fullName}${dateTag}`);
+            lines.push(`  ${i + 1}) ${r.memberNo} | ${r.tier} | ${r.fullName}${dateTag}`);
           });
         });
       }
       return lines.join('\n');
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function renderDeptReportCard(mode) {
+      const selectedDate = document.getElementById('filterDate').value || getTodayStr();
+      const targetRecs = mode === 'day'
+        ? records.filter(r => r.date === selectedDate)
+        : [...records];
+      const allNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
+
+      // Prepare detail groups (only staff who have records in targetRecs)
+      const detailGroups = [];
+      allNames.forEach(rawName => {
+        const staffRecs = targetRecs
+          .filter(r => r.staffName === rawName)
+          .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+        if (staffRecs.length > 0) {
+          detailGroups.push({
+            cleanName: formatStaffDisplayName(rawName),
+            recs: staffRecs
+          });
+        }
+      });
+
+      const W = 760;
+      const pad = 28;
+      const headerH = 148;
+      const staffRowH = 40;
+      const staffSectionH = 44 + allNames.length * staffRowH + 16;
+
+      // Dynamic height for details (supports many records cleanly)
+      let detailH = 54;
+      if (detailGroups.length === 0) {
+        detailH += 44;
+      } else {
+        detailGroups.forEach(g => {
+          detailH += 36 + g.recs.length * 28 + 14;
+        });
+      }
+      const footerH = 44;
+      const H = headerH + staffSectionH + detailH + footerH + 30;
+
+      const canvas = document.createElement('canvas');
+      const dpr = 2;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      // Background
+      ctx.fillStyle = '#f4f6fa';
+      ctx.fillRect(0, 0, W, H);
+
+      // Header Banner
+      const grad = ctx.createLinearGradient(0, 0, W, headerH);
+      grad.addColorStop(0, '#ed1c24');
+      grad.addColorStop(0.65, '#c81018');
+      grad.addColorStop(1, '#1b2a6b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, headerH);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 30px Sarabun, sans-serif';
+      ctx.fillText('รายงาน แผนก ลธ.', pad, 50);
+
+      ctx.font = '600 18px Sarabun, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณฝ.ปณก.', pad, 80);
+
+      const dateLabel = mode === 'day'
+        ? `ประจำวันที่ ${formatThaiDate(selectedDate)}`
+        : `ยอดสะสมทั้งหมด (ณ ${formatThaiDate(getTodayStr())})`;
+      ctx.font = '700 17px Sarabun, sans-serif';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(dateLabel, pad, 112);
+
+      // Header KPI Pills (Right)
+      drawRoundRect(ctx, W - 240, 26, 212, 96, 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = '700 15px Sarabun, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(mode === 'day' ? 'ยอดวันนี้ / สะสมทั้งหมด' : 'ยอดสะสมทั้งหมด', W - 134, 54);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 34px Sarabun, sans-serif';
+      ctx.fillText(mode === 'day' ? `${targetRecs.length} / ${records.length}` : `${records.length} คน`, W - 134, 98);
+      ctx.textAlign = 'left';
+
+      // Section 1: Staff Summary Card
+      let y = headerH + 18;
+      drawRoundRect(ctx, pad, y, W - pad * 2, staffSectionH, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#1b2a6b';
+      ctx.font = '800 19px Sarabun, sans-serif';
+      ctx.fillText('สรุปรายชื่อ พนง. (วงกลม = ยอดสะสมรวม)', pad + 18, y + 32);
+
+      let rowY = y + 50;
+      allNames.forEach((rawName, idx) => {
+        const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
+        const totalCnt = records.filter(r => r.staffName === rawName).length;
+        const cleanName = formatStaffDisplayName(rawName);
+
+        // Zebra stripe
+        if (idx % 2 === 0) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(pad + 10, rowY - 6, W - pad * 2 - 20, staffRowH - 2);
+        }
+
+        // Order number
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 16px Sarabun, sans-serif';
+        ctx.fillText(`${idx + 1}.`, pad + 20, rowY + 20);
+
+        // Staff Name
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 17px Sarabun, sans-serif';
+        ctx.fillText(cleanName, pad + 52, rowY + 20);
+
+        // Total Circle Pill right after name
+        const nameW = ctx.measureText(cleanName).width;
+        const badgeX = Math.min(pad + 62 + nameW, W - pad - 185);
+        const totalText = `รวม ${totalCnt}`;
+        ctx.font = '800 13px Sarabun, sans-serif';
+        const bw = ctx.measureText(totalText).width + 18;
+        drawRoundRect(ctx, badgeX, rowY + 3, bw, 24, 12);
+        ctx.fillStyle = totalCnt > 0 ? '#eef2ff' : '#f1f5f9';
+        ctx.fill();
+        ctx.strokeStyle = totalCnt > 0 ? '#c7d2fe' : '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = totalCnt > 0 ? '#1b2a6b' : '#94a3b8';
+        ctx.fillText(totalText, badgeX + 9, rowY + 19);
+
+        // Day Count Pill on far right
+        const dayText = mode === 'day' ? `วันนี้ ${dayCnt} คน` : `สะสม ${totalCnt} คน`;
+        ctx.font = '800 15px Sarabun, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = (mode === 'day' ? dayCnt : totalCnt) > 0 ? '#ed1c24' : '#94a3b8';
+        ctx.fillText(dayText, W - pad - 20, rowY + 20);
+        ctx.textAlign = 'left';
+
+        rowY += staffRowH;
+      });
+
+      // Section 2: Extracted Member Details (No Images)
+      y += staffSectionH + 14;
+      drawRoundRect(ctx, pad, y, W - pad * 2, detailH, 16);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#1b2a6b';
+      ctx.font = '800 19px Sarabun, sans-serif';
+      ctx.fillText(`รายละเอียดสมาชิกที่สกัดได้ (${targetRecs.length} รายการ)`, pad + 18, y + 32);
+
+      let dy = y + 54;
+      if (detailGroups.length === 0) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 16px Sarabun, sans-serif';
+        ctx.fillText('ยังไม่มีรายการในวันที่เลือก', pad + 20, dy + 16);
+      } else {
+        detailGroups.forEach(g => {
+          // Staff sub-header bar
+          drawRoundRect(ctx, pad + 14, dy, W - pad * 2 - 28, 30, 8);
+          ctx.fillStyle = '#eef2ff';
+          ctx.fill();
+          ctx.fillStyle = '#1b2a6b';
+          ctx.font = '800 15px Sarabun, sans-serif';
+          ctx.fillText(`▸ ${g.cleanName}`, pad + 24, dy + 20);
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#ed1c24';
+          ctx.fillText(`${g.recs.length} คน`, W - pad - 24, dy + 20);
+          ctx.textAlign = 'left';
+          dy += 36;
+
+          g.recs.forEach((r, i) => {
+            const dateTag = mode === 'all' ? ` • ${formatThaiDate(r.date)}` : '';
+            const line = `${i + 1}) ${r.memberNo}  |  ${r.tier}  |  ${r.fullName}${dateTag}`;
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 15px Sarabun, sans-serif';
+            ctx.fillText(line, pad + 26, dy + 17);
+            dy += 28;
+          });
+          dy += 14;
+        });
+      }
+
+      // Footer
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 13px Sarabun, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('สร้างจาก POST Family Tracker • 10501 ปณฝ.ปณก.', W / 2, H - 18);
+      ctx.textAlign = 'left';
+
+      currentReportCanvas = canvas;
+      document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
     }
 
     function openDeptReport(mode = 'day') {
@@ -1725,6 +1951,7 @@
       document.getElementById('btnReportDay').className = mode === 'day' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('btnReportAll').className = mode === 'all' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('reportText').textContent = buildDeptReportText(mode);
+      renderDeptReportCard(mode);
       document.getElementById('reportModal').classList.add('show');
     }
 
@@ -2012,6 +2239,28 @@
       });
       document.getElementById('reportModal').addEventListener('click', (e) => {
         if (e.target.id === 'reportModal') e.currentTarget.classList.remove('show');
+      });
+      document.getElementById('btnShareCard').addEventListener('click', async () => {
+        if (!currentReportCanvas) return;
+        const selectedDate = document.getElementById('filterDate').value || getTodayStr();
+        const filename = `report-dept-${selectedDate}.png`;
+        currentReportCanvas.toBlob(async (blob) => {
+          if (!blob) return;
+          const file = new File([blob], filename, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file], title: 'รายงาน แผนก ลธ.' });
+              return;
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+            }
+          }
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = filename;
+          a.click();
+          showToast('บันทึกรูปการ์ดรายงานแล้ว');
+        }, 'image/png');
       });
       document.getElementById('btnCopyReport').addEventListener('click', async () => {
         const text = document.getElementById('reportText').textContent;
