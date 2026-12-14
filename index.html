@@ -1707,12 +1707,22 @@
       lines.push(`────────────────────`);
 
       const allNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
-      allNames.forEach((rawName, idx) => {
-        const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
-        const totalCnt = records.filter(r => r.staffName === rawName).length;
-        const nameWithCode = formatStaffNameWithCode(rawName);
-        lines.push(`${idx + 1}. ${nameWithCode} (รวม ${totalCnt}) — วันนี้ ${dayCnt} คน`);
+      const activeNames = allNames.filter(rawName => {
+        const cnt = mode === 'day'
+          ? records.filter(r => r.staffName === rawName && r.date === selectedDate).length
+          : records.filter(r => r.staffName === rawName).length;
+        return cnt > 0;
       });
+      if (activeNames.length === 0) {
+        lines.push(`(ยังไม่มี พนง. ที่มียอดในรอบนี้)`);
+      } else {
+        activeNames.forEach((rawName, idx) => {
+          const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
+          const totalCnt = records.filter(r => r.staffName === rawName).length;
+          const nameWithCode = formatStaffNameWithCode(rawName);
+          lines.push(`${idx + 1}. ${nameWithCode} (รวม ${totalCnt}) — ${mode === 'day' ? `วันนี้ ${dayCnt} คน` : `สะสม ${totalCnt} คน`}`);
+        });
+      }
 
       lines.push(`────────────────────`);
       lines.push(`รายชื่อผู้โหลดแอป Thailand Post:`);
@@ -1750,10 +1760,16 @@
         ? records.filter(r => r.date === selectedDate)
         : [...records];
       const allNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
+      const activeNames = allNames.filter(rawName => {
+        const cnt = mode === 'day'
+          ? records.filter(r => r.staffName === rawName && r.date === selectedDate).length
+          : records.filter(r => r.staffName === rawName).length;
+        return cnt > 0;
+      });
 
       // Prepare detail groups (only staff who have records in targetRecs)
       const detailGroups = [];
-      allNames.forEach(rawName => {
+      activeNames.forEach(rawName => {
         const staffRecs = targetRecs
           .filter(r => r.staffName === rawName)
           .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
@@ -1769,7 +1785,7 @@
       const pad = 28;
       const headerH = 148;
       const staffRowH = 40;
-      const staffSectionH = 44 + allNames.length * staffRowH + 16;
+      const staffSectionH = 44 + Math.max(1, activeNames.length) * staffRowH + 16;
 
       // Dynamic height for details (supports many records cleanly)
       let detailH = 54;
@@ -1848,52 +1864,58 @@
       ctx.fillText('สรุปรายชื่อ พนง. (วงกลม = ยอดสะสมรวม)', pad + 18, y + 32);
 
       let rowY = y + 50;
-      allNames.forEach((rawName, idx) => {
-        const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
-        const totalCnt = records.filter(r => r.staffName === rawName).length;
-        const nameWithCode = formatStaffNameWithCode(rawName);
+      if (activeNames.length === 0) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 16px Sarabun, sans-serif';
+        ctx.fillText('ยังไม่มี พนง. ที่มียอดในรอบนี้', pad + 20, rowY + 20);
+      } else {
+        activeNames.forEach((rawName, idx) => {
+          const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
+          const totalCnt = records.filter(r => r.staffName === rawName).length;
+          const nameWithCode = formatStaffNameWithCode(rawName);
 
-        // Zebra stripe
-        if (idx % 2 === 0) {
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(pad + 10, rowY - 6, W - pad * 2 - 20, staffRowH - 2);
-        }
+          // Zebra stripe
+          if (idx % 2 === 0) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(pad + 10, rowY - 6, W - pad * 2 - 20, staffRowH - 2);
+          }
 
-        // Order number
-        ctx.fillStyle = '#64748b';
-        ctx.font = '700 16px Sarabun, sans-serif';
-        ctx.fillText(`${idx + 1}.`, pad + 20, rowY + 20);
+          // Order number
+          ctx.fillStyle = '#64748b';
+          ctx.font = '700 16px Sarabun, sans-serif';
+          ctx.fillText(`${idx + 1}.`, pad + 20, rowY + 20);
 
-        // Staff Name + Code
-        ctx.fillStyle = '#1e293b';
-        ctx.font = '700 16px Sarabun, sans-serif';
-        ctx.fillText(nameWithCode, pad + 50, rowY + 20);
+          // Staff Name + Code
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '700 16px Sarabun, sans-serif';
+          ctx.fillText(nameWithCode, pad + 50, rowY + 20);
 
-        // Total Circle Pill right after name+code
-        const nameW = ctx.measureText(nameWithCode).width;
-        const badgeX = Math.min(pad + 60 + nameW, W - pad - 175);
-        const totalText = `รวม ${totalCnt}`;
-        ctx.font = '800 13px Sarabun, sans-serif';
-        const bw = ctx.measureText(totalText).width + 18;
-        drawRoundRect(ctx, badgeX, rowY + 3, bw, 24, 12);
-        ctx.fillStyle = totalCnt > 0 ? '#eef2ff' : '#f1f5f9';
-        ctx.fill();
-        ctx.strokeStyle = totalCnt > 0 ? '#c7d2fe' : '#e2e8f0';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = totalCnt > 0 ? '#1b2a6b' : '#94a3b8';
-        ctx.fillText(totalText, badgeX + 9, rowY + 19);
+          // Total Circle Pill right after name+code
+          const nameW = ctx.measureText(nameWithCode).width;
+          const badgeX = Math.min(pad + 60 + nameW, W - pad - 175);
+          const totalText = `รวม ${totalCnt}`;
+          ctx.font = '800 13px Sarabun, sans-serif';
+          const bw = ctx.measureText(totalText).width + 18;
+          drawRoundRect(ctx, badgeX, rowY + 3, bw, 24, 12);
+          ctx.fillStyle = '#eef2ff';
+          ctx.fill();
+          ctx.strokeStyle = '#c7d2fe';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = '#1b2a6b';
+          ctx.fillText(totalText, badgeX + 9, rowY + 19);
 
-        // Day Count Pill on far right
-        const dayText = mode === 'day' ? `วันนี้ ${dayCnt} คน` : `สะสม ${totalCnt} คน`;
-        ctx.font = '800 15px Sarabun, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillStyle = (mode === 'day' ? dayCnt : totalCnt) > 0 ? '#ed1c24' : '#94a3b8';
-        ctx.fillText(dayText, W - pad - 20, rowY + 20);
-        ctx.textAlign = 'left';
+          // Day Count Pill on far right
+          const dayText = mode === 'day' ? `วันนี้ ${dayCnt} คน` : `สะสม ${totalCnt} คน`;
+          ctx.font = '800 15px Sarabun, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#ed1c24';
+          ctx.fillText(dayText, W - pad - 20, rowY + 20);
+          ctx.textAlign = 'left';
 
-        rowY += staffRowH;
-      });
+          rowY += staffRowH;
+        });
+      }
 
       // Section 2: Extracted Member Details (No Images)
       y += staffSectionH + 14;
