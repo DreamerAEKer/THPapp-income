@@ -774,10 +774,25 @@
       padding: 16px;
       position: relative;
     }
-    .modal-content img {
+    #imgModal .modal-content img {
       width: 100%;
       border-radius: 10px;
       display: block;
+    }
+    .report-pre {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+      max-height: 55vh;
+      overflow-y: auto;
+      margin: 10px 0 12px;
     }
     .modal-close {
       position: absolute;
@@ -966,7 +981,7 @@
         <div class="card">
           <h2 class="card-title">
             <span>สรุปรายชื่อ พนง.</span>
-            <span style="font-size: 12px; font-weight: 600; color: var(--muted);">กดปุ่มจำนวนรวมเพื่อดูแต่ละวัน</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnOpenReport">📋 รายงาน แผนก ลธ.</button>
           </h2>
 
           <div class="filter-bar">
@@ -1038,6 +1053,22 @@
       <button class="modal-close" id="statModalClose">&times;</button>
       <div id="statModalTitle" style="font-weight:800; color:var(--navy); font-size:17px; margin-bottom:12px; padding-right:36px;"></div>
       <div id="statModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Department ลธ. Report Modal (Text-only, No Images) -->
+  <div class="modal" id="reportModal">
+    <div class="modal-content">
+      <button class="modal-close" id="reportModalClose">&times;</button>
+      <div style="font-weight:800; color:var(--navy); font-size:17px; margin-bottom:10px; padding-right:36px;">
+        📋 รายงาน แผนก ลธ.
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:6px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnReportDay" style="flex:1;">ประจำวันที่เลือก</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnReportAll" style="flex:1;">สะสมทั้งหมด</button>
+      </div>
+      <div class="report-pre" id="reportText"></div>
+      <button type="button" class="btn btn-primary" id="btnCopyReport">คัดลอกรายงาน (ส่ง LINE)</button>
     </div>
   </div>
 
@@ -1639,6 +1670,63 @@
       });
     }
 
+    let currentReportMode = 'day';
+
+    function buildDeptReportText(mode) {
+      const selectedDate = document.getElementById('filterDate').value || getTodayStr();
+      const targetRecs = mode === 'day'
+        ? records.filter(r => r.date === selectedDate)
+        : [...records];
+
+      const headerDate = mode === 'day'
+        ? `ประจำวันที่ ${formatThaiDate(selectedDate)}`
+        : `ยอดสะสมทั้งหมด (ณ วันที่ ${formatThaiDate(getTodayStr())})`;
+
+      const lines = [];
+      lines.push(`รายงาน แผนก ลธ.`);
+      lines.push(`ยอดโหลดแอป Thailand Post (10501 ปณฝ.ปณก.)`);
+      lines.push(headerDate);
+      lines.push(`รวมทั้งหมด: ${targetRecs.length} คน`);
+      lines.push(`────────────────────`);
+
+      // เรียงรายชื่อ พนง. ตามลำดับ
+      const allNames = Array.from(new Set([...staffList, ...targetRecs.map(r => r.staffName)]));
+      lines.push(`สรุปรายชื่อ พนง. และยอดโหลดแอป:`);
+      allNames.forEach((rawName, idx) => {
+        const staffRecs = targetRecs.filter(r => r.staffName === rawName);
+        const cleanName = formatStaffDisplayName(rawName);
+        lines.push(`${idx + 1}. ${cleanName} : ${staffRecs.length} คน`);
+      });
+
+      lines.push(`────────────────────`);
+      lines.push(`รายละเอียดข้อมูลสมาชิกที่สกัดได้:`);
+      if (targetRecs.length === 0) {
+        lines.push(`(ยังไม่มีรายการ)`);
+      } else {
+        allNames.forEach(rawName => {
+          const staffRecs = targetRecs
+            .filter(r => r.staffName === rawName)
+            .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+          if (staffRecs.length === 0) return;
+          const cleanName = formatStaffDisplayName(rawName);
+          lines.push(`\n▸ ${cleanName} (${staffRecs.length} คน)`);
+          staffRecs.forEach((r, i) => {
+            const dateTag = mode === 'all' ? ` [${formatThaiDate(r.date)}]` : '';
+            lines.push(`   ${i + 1}) ${r.memberNo} | ${r.tier} | ${r.fullName}${dateTag}`);
+          });
+        });
+      }
+      return lines.join('\n');
+    }
+
+    function openDeptReport(mode = 'day') {
+      currentReportMode = mode;
+      document.getElementById('btnReportDay').className = mode === 'day' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('btnReportAll').className = mode === 'all' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('reportText').textContent = buildDeptReportText(mode);
+      document.getElementById('reportModal').classList.add('show');
+    }
+
     function openImageModal(rec) {
       document.getElementById('modalCaption').textContent =
         `1. ${rec.memberNo} | 2. ${rec.tier} | 3. ${rec.fullName} (${rec.staffName} • ${formatThaiDate(rec.date)})`;
@@ -1910,6 +1998,32 @@
       });
       document.getElementById('statModal').addEventListener('click', (e) => {
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
+      });
+
+      // Dept ลธ. Report Modal
+      document.getElementById('btnOpenReport').addEventListener('click', () => openDeptReport('day'));
+      document.getElementById('btnReportDay').addEventListener('click', () => openDeptReport('day'));
+      document.getElementById('btnReportAll').addEventListener('click', () => openDeptReport('all'));
+      document.getElementById('reportModalClose').addEventListener('click', () => {
+        document.getElementById('reportModal').classList.remove('show');
+      });
+      document.getElementById('reportModal').addEventListener('click', (e) => {
+        if (e.target.id === 'reportModal') e.currentTarget.classList.remove('show');
+      });
+      document.getElementById('btnCopyReport').addEventListener('click', async () => {
+        const text = document.getElementById('reportText').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('คัดลอกรายงาน แผนก ลธ. แล้ว');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('คัดลอกรายงาน แผนก ลธ. แล้ว');
+        }
       });
 
       // Gear Menu Toggle
