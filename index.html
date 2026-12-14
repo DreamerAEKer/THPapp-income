@@ -1727,8 +1727,7 @@
           const nameWithCode = formatStaffNameWithCode(rawName);
           lines.push(`\n▸ ${nameWithCode} (${staffRecs.length} คน)`);
           staffRecs.forEach((r, i) => {
-            const dateTag = mode === 'all' ? ` [${formatThaiDate(r.date)}]` : '';
-            lines.push(`  ${i + 1}) ${r.memberNo} | ${r.tier} | ${r.fullName}${dateTag}`);
+            lines.push(`  ${i + 1}) ${r.memberNo} | ${r.tier} | ${r.fullName}`);
           });
         });
       }
@@ -1930,8 +1929,7 @@
           dy += 36;
 
           g.recs.forEach((r, i) => {
-            const dateTag = mode === 'all' ? ` • ${formatThaiDate(r.date)}` : '';
-            const line = `${i + 1}) ${r.memberNo}  |  ${r.tier}  |  ${r.fullName}${dateTag}`;
+            const line = `${i + 1}) ${r.memberNo}  |  ${r.tier}  |  ${r.fullName}`;
             ctx.fillStyle = '#334155';
             ctx.font = '600 15px Sarabun, sans-serif';
             ctx.fillText(line, pad + 26, dy + 17);
