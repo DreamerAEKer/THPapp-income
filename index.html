@@ -1078,6 +1078,16 @@
         <button type="button" class="btn btn-primary" id="btnShareCard" style="font-size:14px; padding:11px 10px;">📤 ส่ง/บันทึกรูปการ์ด</button>
         <button type="button" class="btn btn-secondary" id="btnCopyReport" style="font-size:14px; padding:11px 10px;">📋 คัดลอกข้อความ</button>
       </div>
+      <div style="background:#f8fafc; border:1.5px solid #c7d2fe; border-radius:12px; padding:12px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+          <strong style="font-size:14px; color:var(--navy);">🌐 ส่งเว็บรายงาน ปณท. (รหัส THP)</strong>
+          <span id="thpCharCount" style="font-size:12px; font-weight:700; color:var(--muted);">0 / 300 ตัวอักษร</span>
+        </div>
+        <div id="thpBatchList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <a href="https://superapp-coupons.thailandpost.co.th/webreport/registerReports.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="width:100%; margin-top:8px; text-decoration:none; color:var(--navy); border-color:#c7d2fe;">
+          เปิดเว็บกรอกรายงาน ปณท. ↗
+        </a>
+      </div>
       <details style="font-size:13px; color:var(--muted);">
         <summary style="cursor:pointer; font-weight:700; padding:4px 0;">ดูแบบข้อความล้วน</summary>
         <div class="report-pre" id="reportText" style="margin-top:6px;"></div>
@@ -2163,12 +2173,73 @@
       document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
     }
 
+    function renderThpWebReportBatches() {
+      const selectedDate = document.getElementById('filterDate').value || getTodayStr();
+      const dayRecs = records
+        .filter(r => r.date === selectedDate && r.memberNo)
+        .sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+
+      // Unique normalized THP codes
+      const codes = Array.from(new Set(dayRecs.map(r => r.memberNo.trim().toUpperCase())));
+      const container = document.getElementById('thpBatchList');
+      const countEl = document.getElementById('thpCharCount');
+      container.innerHTML = '';
+
+      if (codes.length === 0) {
+        countEl.textContent = '0 / 300 ตัวอักษร';
+        container.innerHTML = '<div style="font-size:13px; color:var(--muted);">ยังไม่มีรหัสสมาชิกในวันที่เลือก</div>';
+        return;
+      }
+
+      // Split into batches of <= 300 chars (per Thailand Post web form limit)
+      const batches = [];
+      let cur = [];
+      for (const code of codes) {
+        const nextText = [...cur, code].join('\n');
+        if (nextText.length > 300 && cur.length > 0) {
+          batches.push(cur);
+          cur = [code];
+        } else {
+          cur.push(code);
+        }
+      }
+      if (cur.length > 0) batches.push(cur);
+
+      const firstText = batches[0].join('\n');
+      countEl.textContent = `${firstText.length} / 300 ตัวอักษร (พบ ${codes.length} รหัส)`;
+
+      batches.forEach((batch, idx) => {
+        const text = batch.join('\n');
+        const box = document.createElement('div');
+        box.innerHTML = `
+          ${batches.length > 1 ? `<div style="font-size:12px; font-weight:800; color:var(--navy); margin-bottom:4px;">ชุดที่ ${idx + 1}/${batches.length} (${batch.length} รหัส • ${text.length}/300 ตัวอักษร)</div>` : ''}
+          <pre style="margin:0 0 6px; padding:8px 10px; background:#fff; border:1px solid var(--border); border-radius:8px; font-family:monospace; font-size:13px; line-height:1.5; max-height:110px; overflow:auto;">${escapeHtml(text)}</pre>
+          <button type="button" class="btn btn-secondary btn-sm" style="width:100%;">📋 คัดลอกรหัส${batches.length > 1 ? ` ชุดที่ ${idx + 1}` : ''} (${batch.length} รหัส) ไปวางในฟอร์ม ปณท.</button>
+        `;
+        box.querySelector('button').addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(`คัดลอก ${batch.length} รหัสแล้ว พร้อมวางในเว็บ ปณท.`);
+        });
+        container.appendChild(box);
+      });
+    }
+
     function openDeptReport(mode = 'day') {
       currentReportMode = mode;
       document.getElementById('btnReportDay').className = mode === 'day' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('btnReportAll').className = mode === 'all' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('reportText').textContent = buildDeptReportText(mode);
       renderDeptReportCard(mode);
+      renderThpWebReportBatches();
       document.getElementById('reportModal').classList.add('show');
     }
 
