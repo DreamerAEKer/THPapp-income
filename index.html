@@ -1522,6 +1522,12 @@
         .trim();
     }
 
+    function formatStaffNameWithCode(rawName) {
+      return String(rawName || '')
+        .replace(/^\d+\.\s*/, '')
+        .trim();
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1704,8 +1710,8 @@
       allNames.forEach((rawName, idx) => {
         const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
         const totalCnt = records.filter(r => r.staffName === rawName).length;
-        const cleanName = formatStaffDisplayName(rawName);
-        lines.push(`${idx + 1}. ${cleanName} (รวม ${totalCnt}) — วันนี้ ${dayCnt} คน`);
+        const nameWithCode = formatStaffNameWithCode(rawName);
+        lines.push(`${idx + 1}. ${nameWithCode} (รวม ${totalCnt}) — วันนี้ ${dayCnt} คน`);
       });
 
       lines.push(`────────────────────`);
@@ -1718,8 +1724,8 @@
             .filter(r => r.staffName === rawName)
             .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
           if (staffRecs.length === 0) return;
-          const cleanName = formatStaffDisplayName(rawName);
-          lines.push(`\n▸ ${cleanName} (${staffRecs.length} คน)`);
+          const nameWithCode = formatStaffNameWithCode(rawName);
+          lines.push(`\n▸ ${nameWithCode} (${staffRecs.length} คน)`);
           staffRecs.forEach((r, i) => {
             const dateTag = mode === 'all' ? ` [${formatThaiDate(r.date)}]` : '';
             lines.push(`  ${i + 1}) ${r.memberNo} | ${r.tier} | ${r.fullName}${dateTag}`);
@@ -1754,7 +1760,7 @@
           .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
         if (staffRecs.length > 0) {
           detailGroups.push({
-            cleanName: formatStaffDisplayName(rawName),
+            cleanName: formatStaffNameWithCode(rawName),
             recs: staffRecs
           });
         }
@@ -1846,7 +1852,7 @@
       allNames.forEach((rawName, idx) => {
         const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
         const totalCnt = records.filter(r => r.staffName === rawName).length;
-        const cleanName = formatStaffDisplayName(rawName);
+        const nameWithCode = formatStaffNameWithCode(rawName);
 
         // Zebra stripe
         if (idx % 2 === 0) {
@@ -1859,14 +1865,14 @@
         ctx.font = '700 16px Sarabun, sans-serif';
         ctx.fillText(`${idx + 1}.`, pad + 20, rowY + 20);
 
-        // Staff Name
+        // Staff Name + Code
         ctx.fillStyle = '#1e293b';
-        ctx.font = '700 17px Sarabun, sans-serif';
-        ctx.fillText(cleanName, pad + 52, rowY + 20);
+        ctx.font = '700 16px Sarabun, sans-serif';
+        ctx.fillText(nameWithCode, pad + 50, rowY + 20);
 
-        // Total Circle Pill right after name
-        const nameW = ctx.measureText(cleanName).width;
-        const badgeX = Math.min(pad + 62 + nameW, W - pad - 185);
+        // Total Circle Pill right after name+code
+        const nameW = ctx.measureText(nameWithCode).width;
+        const badgeX = Math.min(pad + 60 + nameW, W - pad - 175);
         const totalText = `รวม ${totalCnt}`;
         ctx.font = '800 13px Sarabun, sans-serif';
         const bw = ctx.measureText(totalText).width + 18;
