@@ -659,31 +659,32 @@
       background: var(--red-soft);
     }
 
-    /* Staff Manager Chips & Long-press */
+    /* Staff Manager List & Long-press */
     .chip-list {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 14px;
     }
     .chip {
       position: relative;
       overflow: hidden;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      background: #f1f5f9;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
       border: 1.5px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 14px;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 15px;
       font-weight: 700;
       user-select: none;
       -webkit-user-select: none;
       cursor: pointer;
-      transition: border-color 0.15s, transform 0.1s;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .chip:hover { border-color: #fda4af; }
+    .chip:hover { border-color: #fda4af; background: #fff; }
     .chip .hold-fill {
       position: absolute;
       inset: 0;
@@ -696,8 +697,7 @@
       width: 100%;
       transition: width 0.7s linear;
     }
-    .chip span, .chip small { position: relative; z-index: 1; }
-    .chip small { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .chip span { position: relative; z-index: 1; }
 
     .hold-btn {
       position: relative;
@@ -991,14 +991,11 @@
       <div class="grid-2">
         <div class="card">
           <h2 class="card-title">จัดการรายชื่อพนักงาน (พนง.)</h2>
-          <p style="margin:-6px 0 12px; font-size:13px; color:var(--muted);">
-            <strong>วิธีใช้งาน:</strong> กดปุ่ม <strong>ค้างไว้ ~1 วินาที</strong> เพื่อเพิ่ม หรือ กดที่ชื่อ พนง. <strong>ค้างไว้</strong> เพื่อลบ (ระบบจะถามยืนยันก่อนทุกครั้ง)
-          </p>
           <div style="display:flex; gap:8px;">
             <input class="input" id="newStaffName" type="text" placeholder="พิมพ์ชื่อ พนง. เช่น สมชาย / พี่นิด" />
-            <button type="button" id="btnHoldAddStaff" class="btn btn-primary hold-btn" style="width:auto; white-space:nowrap;">
+            <button type="button" id="btnHoldAddStaff" class="btn btn-primary hold-btn" style="width:auto; white-space:nowrap; padding:11px 18px;">
               <div class="hold-fill"></div>
-              <span>กดค้าง + เพิ่ม พนง.</span>
+              <span>เพิ่ม พนง.</span>
             </button>
           </div>
           <div class="chip-list" id="staffChipList"></div>
@@ -1393,8 +1390,7 @@
       staffList.forEach(name => {
         const chip = document.createElement('div');
         chip.className = 'chip';
-        chip.title = 'กดค้างเพื่อลบพนักงาน';
-        chip.innerHTML = `<div class="hold-fill"></div><span>${escapeHtml(name)}</span><small>(กดค้างเพื่อลบ)</small>`;
+        chip.innerHTML = `<div class="hold-fill"></div><span>${escapeHtml(name)}</span>`;
         attachLongPress(chip, () => removeStaff(name));
         chipList.appendChild(chip);
       });
