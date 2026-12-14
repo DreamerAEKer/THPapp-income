@@ -1131,7 +1131,7 @@
         setCloudStatus('☁️ ซิงก์คลาวด์แล้ว', true);
       } catch (e) {
         console.error('cloudPutRecord error:', e);
-        setCloudStatus('⚠️ ซิงก์คลาวด์ไม่สำเร็จ', false);
+        setCloudStatus(`⚠️ คลาวด์: ${e.code || e.message || 'บันทึกไม่ได้'}`, false);
       }
     }
 
@@ -1174,20 +1174,38 @@
     function startCloudListeners() {
       if (!fsDb) return;
 
-      // Real-time records sync
+      // Real-time records sync (SAFE MERGE: never wipe local IndexedDB records with empty cloud)
+      let initialSyncDone = false;
       fsDb.collection(COL_RECORDS).onSnapshot(async (snap) => {
-        const cloudRecs = [];
-        snap.forEach(doc => cloudRecs.push(doc.data()));
-        // If cloud has records, sync them locally
-        records = cloudRecs;
-        for (const r of cloudRecs) {
-          if (r && r.id) await dbPut('records', r);
+        const cloudMap = new Map();
+        snap.forEach(doc => {
+          const data = doc.data();
+          if (data && data.id) cloudMap.set(data.id, data);
+        });
+
+        // Push any local-only records up to cloud on first sync
+        if (!initialSyncDone) {
+          initialSyncDone = true;
+          for (const localRec of records) {
+            if (localRec && localRec.id && !cloudMap.has(localRec.id)) {
+              cloudMap.set(localRec.id, localRec);
+              cloudPutRecord(localRec);
+            }
+          }
         }
-        renderSummary();
-        setCloudStatus(`☁️ ซิงก์คลาวด์แล้ว (${cloudRecs.length} รายการ)`, true);
+
+        // Only replace local list if cloud actually has data or after initial sync with confirmed cloud state
+        if (cloudMap.size > 0 || records.length === 0) {
+          records = Array.from(cloudMap.values());
+          for (const r of records) {
+            if (r && r.id) await dbPut('records', r);
+          }
+          renderSummary();
+        }
+        setCloudStatus(`☁️ ซิงก์คลาวด์แล้ว (${records.length} รายการ)`, true);
       }, (err) => {
         console.error('Records listener error:', err);
-        setCloudStatus('⚠️ ซิงก์คลาวด์ขัดข้อง', false);
+        setCloudStatus(`⚠️ คลาวด์: ${err.code || 'ขัดข้อง'} (เก็บในเครื่องแล้ว)`, false);
       });
 
       // Real-time staff list sync
