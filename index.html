@@ -941,9 +941,14 @@
           </h2>
 
           <div class="filter-bar">
-            <label style="font-size: 13px; font-weight: 700; color: var(--muted);">สรุปประจำวันที่:</label>
+            <label style="font-size: 13px; font-weight: 700; color: var(--muted);">วันที่:</label>
             <input class="input" type="date" id="filterDate" />
             <button type="button" class="btn btn-outline btn-sm" id="btnToday">วันนี้</button>
+            <select id="sortStaff" class="input" style="width:auto; padding:8px 10px; font-size:13px; font-weight:700;">
+              <option value="order">เรียงตามลำดับ (1→13)</option>
+              <option value="desc">ยอดมาก → น้อย</option>
+              <option value="asc">ยอดน้อย → มาก</option>
+            </select>
           </div>
 
           <div class="staff-list" id="staffSummaryList"></div>
@@ -1367,21 +1372,34 @@
       document.getElementById('statAll').textContent = records.length;
       document.getElementById('statActiveStaff').textContent = activeStaffToday.size;
 
+      // Extract numeric order prefix if present (e.g. "10. นาย..." -> 10)
+      const getOrderNum = (name, idx) => {
+        const m = String(name || '').match(/^(\d+)\./);
+        return m ? Number(m[1]) : 1000 + idx;
+      };
+
       // Group all records by staff
       const allStaffNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
-      const staffData = allStaffNames.map(name => {
+      const staffData = allStaffNames.map((name, idx) => {
         const allForStaff = records.filter(r => r.staffName === name);
         const dayForStaff = allForStaff.filter(r => r.date === selectedDate);
         return {
           name,
+          orderNum: getOrderNum(name, idx),
           dayCount: dayForStaff.length,
           totalCount: allForStaff.length,
           allRecords: allForStaff.sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
         };
       });
 
-      // Sort: คนที่มีผลงานในวันที่เลือกขึ้นก่อน -> ตามด้วยยอดรวมมากไปน้อย
-      staffData.sort((a, b) => (b.dayCount - a.dayCount) || (b.totalCount - a.totalCount) || a.name.localeCompare(b.name, 'th'));
+      const sortMode = (document.getElementById('sortStaff') && document.getElementById('sortStaff').value) || 'order';
+      if (sortMode === 'desc') {
+        staffData.sort((a, b) => (b.totalCount - a.totalCount) || (b.dayCount - a.dayCount) || (a.orderNum - b.orderNum));
+      } else if (sortMode === 'asc') {
+        staffData.sort((a, b) => (a.totalCount - b.totalCount) || (a.dayCount - b.dayCount) || (a.orderNum - b.orderNum));
+      } else {
+        staffData.sort((a, b) => (a.orderNum - b.orderNum) || a.name.localeCompare(b.name, 'th'));
+      }
 
       const listEl = document.getElementById('staffSummaryList');
       listEl.innerHTML = '';
@@ -1438,7 +1456,8 @@
           }).join('');
         }
 
-        const initial = s.name.trim().charAt(0) || '?';
+        const numMatch = s.name.trim().match(/^(\d+)\./);
+        const initial = numMatch ? numMatch[1] : (s.name.trim().charAt(0) || '?');
         card.innerHTML = `
           <div class="staff-header">
             <div class="staff-info">
@@ -1689,8 +1708,9 @@
         showToast(`บันทึก ${memberNo} ให้ ${staffName} แล้ว`);
       });
 
-      // Date Filter
+      // Date Filter & Sort
       document.getElementById('filterDate').addEventListener('change', renderSummary);
+      document.getElementById('sortStaff').addEventListener('change', renderSummary);
       document.getElementById('btnToday').addEventListener('click', () => {
         document.getElementById('filterDate').value = getTodayStr();
         renderSummary();
