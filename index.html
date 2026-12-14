@@ -1780,8 +1780,8 @@
           detailH += 36 + g.recs.length * 28 + 14;
         });
       }
-      const footerH = 44;
-      const H = headerH + staffSectionH + detailH + footerH + 30;
+      const footerH = 14;
+      const H = headerH + staffSectionH + detailH + footerH + 22;
 
       const canvas = document.createElement('canvas');
       const dpr = 2;
@@ -1938,13 +1938,6 @@
           dy += 14;
         });
       }
-
-      // Footer
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 13px Sarabun, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('สร้างจาก POST Family Tracker • 10501 ปณ.กลาง', W / 2, H - 18);
-      ctx.textAlign = 'left';
 
       currentReportCanvas = canvas;
       document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
