@@ -535,12 +535,11 @@
       flex-shrink: 0;
     }
     .staff-name {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.25;
+      word-break: break-word;
     }
     .staff-sub {
       font-size: 12px;
@@ -1476,6 +1475,13 @@
       return '';
     }
 
+    function formatStaffDisplayName(rawName) {
+      return String(rawName || '')
+        .replace(/^\d+\.\s*/, '')
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .trim();
+    }
+
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -1579,14 +1585,14 @@
           }).join('');
         }
 
-        const numMatch = s.name.trim().match(/^(\d+)\./);
-        const initial = numMatch ? numMatch[1] : (s.name.trim().charAt(0) || '?');
+        const displayName = formatStaffDisplayName(s.name);
+        const initial = displayName.replace(/^(นาย|นาง|น\.ส\.)\s*/, '').charAt(0) || '?';
         card.innerHTML = `
           <div class="staff-header">
             <div class="staff-info">
               <div class="staff-avatar">${escapeHtml(initial)}</div>
               <div style="min-width:0;">
-                <div class="staff-name">${escapeHtml(s.name)}</div>
+                <div class="staff-name">${escapeHtml(displayName)}</div>
                 <div class="staff-sub">วันที่ ${formatThaiDate(selectedDate)}: <strong style="color:var(--red);">${s.dayCount} คน</strong></div>
               </div>
             </div>
