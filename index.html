@@ -254,8 +254,25 @@
       background: var(--card);
       border-radius: 14px;
       padding: 12px 14px;
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
       box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+      text-align: left;
+      font-family: inherit;
+    }
+    .stat-box:hover {
+      border-color: var(--navy);
+      box-shadow: 0 6px 18px rgba(27, 42, 107, 0.1);
+    }
+    .stat-box:active {
+      transform: scale(0.97);
+    }
+    .stat-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      opacity: 0.85;
     }
     .stat-label {
       font-size: 12px;
@@ -822,18 +839,21 @@
   <main class="container">
     <!-- Top Summary Strip -->
     <div class="stats-row">
-      <div class="stat-box">
+      <button type="button" class="stat-box" id="cardStatToday">
         <div class="stat-label">ยอดวันนี้</div>
         <div class="stat-value red" id="statToday">0</div>
-      </div>
-      <div class="stat-box">
+        <div class="stat-hint">แตะดูรายการ ▸</div>
+      </button>
+      <button type="button" class="stat-box" id="cardStatAll">
         <div class="stat-label">ยอดสะสมทั้งหมด</div>
         <div class="stat-value" id="statAll">0</div>
-      </div>
-      <div class="stat-box">
+        <div class="stat-hint">แตะดูรายวัน ▸</div>
+      </button>
+      <button type="button" class="stat-box" id="cardStatActive">
         <div class="stat-label">พนง. ที่มีผลงานวันนี้</div>
         <div class="stat-value" id="statActiveStaff">0</div>
-      </div>
+        <div class="stat-hint">แตะดูอันดับ ▸</div>
+      </button>
     </div>
 
     <!-- Desktop Navigation -->
@@ -978,6 +998,15 @@
       <button class="modal-close" id="modalClose">&times;</button>
       <div id="modalCaption" style="font-weight:800; color:var(--navy); margin-bottom:10px; padding-right:36px; font-size:15px;"></div>
       <img id="modalImg" alt="รูปภาพแนบ" />
+    </div>
+  </div>
+
+  <!-- Stat Detail Modal -->
+  <div class="modal" id="statModal">
+    <div class="modal-content">
+      <button class="modal-close" id="statModalClose">&times;</button>
+      <div id="statModalTitle" style="font-weight:800; color:var(--navy); font-size:17px; margin-bottom:12px; padding-right:36px;"></div>
+      <div id="statModalBody"></div>
     </div>
   </div>
 
@@ -1469,6 +1498,94 @@
       document.getElementById('imgModal').classList.add('show');
     }
 
+    function openStatModal(mode) {
+      const todayStr = getTodayStr();
+      const titleEl = document.getElementById('statModalTitle');
+      const bodyEl = document.getElementById('statModalBody');
+
+      if (mode === 'today') {
+        const todayRecs = records
+          .filter(r => r.date === todayStr)
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        titleEl.textContent = `ยอดวันนี้ (${formatThaiDate(todayStr)}) — ${todayRecs.length} คน`;
+        if (todayRecs.length === 0) {
+          bodyEl.innerHTML = '<div class="empty-state">ยังไม่มีรายการบันทึกในวันนี้</div>';
+        } else {
+          bodyEl.innerHTML = todayRecs.map(r => `
+            <div class="record-item">
+              ${r.imageDataUrl
+                ? `<img class="record-thumb" src="${r.imageDataUrl}" data-modal-img="${r.id}" alt="รูปแนบ" />`
+                : `<div class="record-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;background:#f1f5f9;">ไม่มีรูป</div>`
+              }
+              <div class="record-meta">
+                <div class="r-no">1. ${escapeHtml(r.memberNo)}</div>
+                <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span></div>
+                <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
+                <div style="font-size:12px; color:var(--muted);">พนง.: ${escapeHtml(r.staffName)}</div>
+              </div>
+            </div>
+          `).join('');
+          bodyEl.querySelectorAll('[data-modal-img]').forEach(img => {
+            img.addEventListener('click', () => {
+              const rec = records.find(r => r.id === img.dataset.modalImg);
+              if (rec) openImageModal(rec);
+            });
+          });
+        }
+      } else if (mode === 'all') {
+        titleEl.textContent = `สรุปยอดสะสมทั้งหมด — ${records.length} คน`;
+        if (records.length === 0) {
+          bodyEl.innerHTML = '<div class="empty-state">ยังไม่มีประวัติการบันทึก</div>';
+        } else {
+          const byDate = {};
+          records.forEach(r => {
+            byDate[r.date] = (byDate[r.date] || 0) + 1;
+          });
+          const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+          bodyEl.innerHTML = sortedDates.map(d => `
+            <div class="log-item" style="margin-bottom:8px; cursor:pointer;" data-jump-date="${d}">
+              <div style="font-weight:700; color:var(--navy);">📅 ${formatThaiDate(d)}</div>
+              <div style="font-weight:800; color:var(--red);">${byDate[d]} คน ▸</div>
+            </div>
+          `).join('');
+          bodyEl.querySelectorAll('[data-jump-date]').forEach(el => {
+            el.addEventListener('click', () => {
+              document.getElementById('filterDate').value = el.dataset.jumpDate;
+              renderSummary();
+              document.getElementById('statModal').classList.remove('show');
+              showToast(`แสดงสรุปวันที่ ${formatThaiDate(el.dataset.jumpDate)}`);
+            });
+          });
+        }
+      } else if (mode === 'active') {
+        const todayRecs = records.filter(r => r.date === todayStr);
+        const counts = {};
+        todayRecs.forEach(r => { counts[r.staffName] = (counts[r.staffName] || 0) + 1; });
+        const activeList = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        const inactiveList = staffList.filter(name => !counts[name]);
+
+        titleEl.textContent = `พนง. ที่มีผลงานวันนี้ (${activeList.length}/${staffList.length} คน)`;
+        let html = '';
+        if (activeList.length === 0) {
+          html += '<div class="empty-state" style="padding:14px;">ยังไม่มี พนง. ที่มีผลงานในวันนี้</div>';
+        } else {
+          html += activeList.map(([name, cnt], idx) => `
+            <div class="log-item" style="margin-bottom:8px;">
+              <div><strong>#${idx + 1}</strong> ${escapeHtml(name)}</div>
+              <span class="tier-badge" style="background:var(--success);">${cnt} คน</span>
+            </div>
+          `).join('');
+        }
+        if (inactiveList.length > 0) {
+          html += `<div style="margin-top:14px; font-size:13px; font-weight:800; color:var(--muted); margin-bottom:6px;">ยังไม่มีผลงานวันนี้ (${inactiveList.length} คน)</div>`;
+          html += `<div style="font-size:13px; color:var(--muted); line-height:1.7;">${inactiveList.map(n => `• ${escapeHtml(n)}`).join('<br/>')}</div>`;
+        }
+        bodyEl.innerHTML = html;
+      }
+
+      document.getElementById('statModal').classList.add('show');
+    }
+
     // ==================== Staff Management ====================
     async function saveStaffList() {
       await dbPut('meta', { key: 'staffList', value: staffList });
@@ -1588,6 +1705,17 @@
       });
       document.getElementById('imgModal').addEventListener('click', (e) => {
         if (e.target.id === 'imgModal') e.currentTarget.classList.remove('show');
+      });
+
+      // Stat Cards Click
+      document.getElementById('cardStatToday').addEventListener('click', () => openStatModal('today'));
+      document.getElementById('cardStatAll').addEventListener('click', () => openStatModal('all'));
+      document.getElementById('cardStatActive').addEventListener('click', () => openStatModal('active'));
+      document.getElementById('statModalClose').addEventListener('click', () => {
+        document.getElementById('statModal').classList.remove('show');
+      });
+      document.getElementById('statModal').addEventListener('click', (e) => {
+        if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
       });
 
       // Gear Menu Toggle
