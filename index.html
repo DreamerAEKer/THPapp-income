@@ -1068,8 +1068,8 @@
         📋 รายงาน แผนก ลธ. (ส่ง LINE)
       </div>
       <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btnReportDay" style="flex:1;">ประจำวันที่เลือก</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnReportAll" style="flex:1;">สะสมทั้งหมด</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnReportDay" style="flex:1;">สรุปทุกคน (1–13)</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnReportAll" style="flex:1;">รายละเอียดวันนี้</button>
       </div>
       <div style="margin-bottom:10px; border:1.5px solid var(--border); border-radius:12px; overflow:hidden; background:#f8fafc;">
         <img id="reportCardPreview" alt="การ์ดรายงาน แผนก ลธ." style="width:100%; display:block;" />
@@ -1890,61 +1890,146 @@
 
     function renderDeptReportCard(mode) {
       const selectedDate = document.getElementById('filterDate').value || getTodayStr();
-      const targetRecs = mode === 'day'
-        ? records.filter(r => r.date === selectedDate)
-        : [...records];
+      const dayRecs = records
+        .filter(r => r.date === selectedDate)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
       const allNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
-      const activeNames = allNames.filter(rawName => {
-        const cnt = mode === 'day'
-          ? records.filter(r => r.staffName === rawName && r.date === selectedDate).length
-          : records.filter(r => r.staffName === rawName).length;
-        return cnt > 0;
-      });
-
-      // Prepare detail groups (only staff who have records in targetRecs)
-      const detailGroups = [];
-      activeNames.forEach(rawName => {
-        const staffRecs = targetRecs
-          .filter(r => r.staffName === rawName)
-          .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
-        if (staffRecs.length > 0) {
-          detailGroups.push({
-            cleanName: formatStaffNameWithCode(rawName),
-            recs: staffRecs
-          });
-        }
-      });
 
       const W = 760;
       const pad = 28;
       const headerH = 148;
-      const staffRowH = 40;
-      const staffSectionH = 44 + Math.max(1, activeNames.length) * staffRowH + 16;
+      const dpr = 2;
 
-      // Dynamic height for details (supports many records cleanly)
-      let detailH = 54;
-      if (detailGroups.length === 0) {
-        detailH += 44;
-      } else {
-        detailGroups.forEach(g => {
-          detailH += 36 + g.recs.length * 28 + 14;
+      if (mode === 'day') {
+        // ===== โหมด 1: สรุป พนง. ครบทุกคน (1-13) กระชับ ไม่ซ้ำซ้อน =====
+        const staffRowH = 42;
+        const staffSectionH = 48 + allNames.length * staffRowH + 16;
+        const H = headerH + staffSectionH + 36;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#f4f6fa';
+        ctx.fillRect(0, 0, W, H);
+
+        // Header
+        const grad = ctx.createLinearGradient(0, 0, W, headerH);
+        grad.addColorStop(0, '#ed1c24');
+        grad.addColorStop(0.65, '#c81018');
+        grad.addColorStop(1, '#1b2a6b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, headerH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 30px Sarabun, sans-serif';
+        ctx.fillText('รายงาน แผนก ลธ.', pad, 50);
+
+        ctx.font = '600 18px Sarabun, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 80);
+
+        ctx.font = '700 17px Sarabun, sans-serif';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`ประจำวันที่ ${formatThaiDate(selectedDate)}`, pad, 112);
+
+        // Right KPI Box
+        drawRoundRect(ctx, W - 240, 26, 212, 96, 16);
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = '700 15px Sarabun, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ยอดวันนี้ / สะสมทั้งหมด', W - 134, 54);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 34px Sarabun, sans-serif';
+        ctx.fillText(`${dayRecs.length} / ${records.length}`, W - 134, 98);
+        ctx.textAlign = 'left';
+
+        // Staff Summary Card (All 13 staff)
+        const y = headerH + 18;
+        drawRoundRect(ctx, pad, y, W - pad * 2, staffSectionH, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#1b2a6b';
+        ctx.font = '800 19px Sarabun, sans-serif';
+        ctx.fillText('สรุปยอดโหลดแอป พนง. ทุกคน', pad + 18, y + 32);
+
+        let rowY = y + 52;
+        allNames.forEach((rawName, idx) => {
+          const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
+          const totalCnt = records.filter(r => r.staffName === rawName).length;
+          const nameWithCode = formatStaffNameWithCode(rawName);
+
+          if (idx % 2 === 0) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(pad + 10, rowY - 6, W - pad * 2 - 20, staffRowH - 2);
+          }
+
+          ctx.fillStyle = '#64748b';
+          ctx.font = '700 16px Sarabun, sans-serif';
+          ctx.fillText(`${idx + 1}.`, pad + 20, rowY + 20);
+
+          ctx.fillStyle = dayCnt > 0 ? '#0f172a' : '#475569';
+          ctx.font = dayCnt > 0 ? '800 16px Sarabun, sans-serif' : '600 16px Sarabun, sans-serif';
+          ctx.fillText(nameWithCode, pad + 50, rowY + 20);
+
+          // Total Circle Pill
+          const nameW = ctx.measureText(nameWithCode).width;
+          const badgeX = Math.min(pad + 60 + nameW, W - pad - 175);
+          const totalText = `รวม ${totalCnt}`;
+          ctx.font = '800 13px Sarabun, sans-serif';
+          const bw = ctx.measureText(totalText).width + 18;
+          drawRoundRect(ctx, badgeX, rowY + 3, bw, 24, 12);
+          ctx.fillStyle = totalCnt > 0 ? '#eef2ff' : '#f1f5f9';
+          ctx.fill();
+          ctx.strokeStyle = totalCnt > 0 ? '#c7d2fe' : '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = totalCnt > 0 ? '#1b2a6b' : '#94a3b8';
+          ctx.fillText(totalText, badgeX + 9, rowY + 19);
+
+          // Day Count on far right
+          ctx.font = '800 15px Sarabun, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = dayCnt > 0 ? '#ed1c24' : '#cbd5e1';
+          ctx.fillText(dayCnt > 0 ? `วันนี้ +${dayCnt} คน` : '0 คน', W - pad - 20, rowY + 20);
+          ctx.textAlign = 'left';
+
+          rowY += staffRowH;
         });
+
+        currentReportCanvas = canvas;
+        document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
+        return;
       }
-      const footerH = 14;
-      const H = headerH + staffSectionH + detailH + footerH + 22;
+
+      // ===== โหมด 2: การ์ดรายละเอียดวันนี้ (สไตล์ภาพที่ 3 — ตัดรูปออก) =====
+      const cardH = 134;
+      const cardGap = 14;
+      const listH = dayRecs.length === 0 ? 90 : dayRecs.length * (cardH + cardGap) - cardGap;
+      const H = headerH + 24 + listH + 28;
 
       const canvas = document.createElement('canvas');
-      const dpr = 2;
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       const ctx = canvas.getContext('2d');
       ctx.scale(dpr, dpr);
 
-      // Background
       ctx.fillStyle = '#f4f6fa';
       ctx.fillRect(0, 0, W, H);
 
-      // Header Banner
+      // Header
       const grad = ctx.createLinearGradient(0, 0, W, headerH);
       grad.addColorStop(0, '#ed1c24');
       grad.addColorStop(0.65, '#c81018');
@@ -1954,21 +2039,18 @@
 
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 30px Sarabun, sans-serif';
-      ctx.fillText('รายงาน แผนก ลธ.', pad, 50);
+      ctx.fillText('รายชื่อผู้โหลดแอป Thailand Post', pad, 50);
 
       ctx.font = '600 18px Sarabun, sans-serif';
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 80);
+      ctx.fillText('แผนก ลธ. — 10501 ปณ.กลาง', pad, 80);
 
-      const dateLabel = mode === 'day'
-        ? `ประจำวันที่ ${formatThaiDate(selectedDate)}`
-        : `ยอดสะสมทั้งหมด (ณ ${formatThaiDate(getTodayStr())})`;
       ctx.font = '700 17px Sarabun, sans-serif';
       ctx.fillStyle = '#fde047';
-      ctx.fillText(dateLabel, pad, 112);
+      ctx.fillText(`ประจำวันที่ ${formatThaiDate(selectedDate)}`, pad, 112);
 
-      // Header KPI Pills (Right)
-      drawRoundRect(ctx, W - 240, 26, 212, 96, 16);
+      // Right KPI Box
+      drawRoundRect(ctx, W - 210, 26, 182, 96, 16);
       ctx.fillStyle = 'rgba(255,255,255,0.16)';
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
@@ -1978,120 +2060,84 @@
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.font = '700 15px Sarabun, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(mode === 'day' ? 'ยอดวันนี้ / สะสมทั้งหมด' : 'ยอดสะสมทั้งหมด', W - 134, 54);
+      ctx.fillText('ยอดวันนี้', W - 119, 54);
       ctx.fillStyle = '#ffffff';
       ctx.font = '800 34px Sarabun, sans-serif';
-      ctx.fillText(mode === 'day' ? `${targetRecs.length} / ${records.length}` : `${records.length} คน`, W - 134, 98);
+      ctx.fillText(`${dayRecs.length} คน`, W - 119, 98);
       ctx.textAlign = 'left';
 
-      // Section 1: Staff Summary Card
-      let y = headerH + 18;
-      drawRoundRect(ctx, pad, y, W - pad * 2, staffSectionH, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#1b2a6b';
-      ctx.font = '800 19px Sarabun, sans-serif';
-      ctx.fillText('สรุปรายชื่อ พนง. (วงกลม = ยอดสะสมรวม)', pad + 18, y + 32);
-
-      let rowY = y + 50;
-      if (activeNames.length === 0) {
+      let cy = headerH + 20;
+      if (dayRecs.length === 0) {
+        drawRoundRect(ctx, pad, cy, W - pad * 2, 80, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
         ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 16px Sarabun, sans-serif';
-        ctx.fillText('ยังไม่มี พนง. ที่มียอดในรอบนี้', pad + 20, rowY + 20);
+        ctx.font = '700 18px Sarabun, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ยังไม่มีรายการบันทึกในวันนี้', W / 2, cy + 46);
+        ctx.textAlign = 'left';
       } else {
-        activeNames.forEach((rawName, idx) => {
-          const dayCnt = records.filter(r => r.staffName === rawName && r.date === selectedDate).length;
-          const totalCnt = records.filter(r => r.staffName === rawName).length;
-          const nameWithCode = formatStaffNameWithCode(rawName);
+        dayRecs.forEach((r, idx) => {
+          drawRoundRect(ctx, pad, cy, W - pad * 2, cardH, 16);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
 
-          // Zebra stripe
-          if (idx % 2 === 0) {
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(pad + 10, rowY - 6, W - pad * 2 - 20, staffRowH - 2);
-          }
+          // Left Accent Bar
+          drawRoundRect(ctx, pad, cy, 8, cardH, 4);
+          ctx.fillStyle = '#ed1c24';
+          ctx.fill();
 
-          // Order number
-          ctx.fillStyle = '#64748b';
-          ctx.font = '700 16px Sarabun, sans-serif';
-          ctx.fillText(`${idx + 1}.`, pad + 20, rowY + 20);
+          const lx = pad + 24;
+          // Line 1: Member No
+          ctx.fillStyle = '#1b2a6b';
+          ctx.font = '800 20px Sarabun, sans-serif';
+          ctx.fillText(`1. ${r.memberNo}`, lx, cy + 32);
 
-          // Staff Name + Code
-          ctx.fillStyle = '#1e293b';
-          ctx.font = '700 16px Sarabun, sans-serif';
-          ctx.fillText(nameWithCode, pad + 50, rowY + 20);
+          // Order tag top right
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '700 14px Sarabun, sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText(`#${idx + 1}`, W - pad - 18, cy + 28);
+          ctx.textAlign = 'left';
 
-          // Total Circle Pill right after name+code
-          const nameW = ctx.measureText(nameWithCode).width;
-          const badgeX = Math.min(pad + 60 + nameW, W - pad - 175);
-          const totalText = `รวม ${totalCnt}`;
+          // Line 2: Tier badge
+          ctx.fillStyle = '#334155';
+          ctx.font = '600 16px Sarabun, sans-serif';
+          ctx.fillText('2. ระดับสมาชิก:', lx, cy + 60);
+          const tierText = (r.tier || 'RED BOX').toUpperCase();
           ctx.font = '800 13px Sarabun, sans-serif';
-          const bw = ctx.measureText(totalText).width + 18;
-          drawRoundRect(ctx, badgeX, rowY + 3, bw, 24, 12);
+          const tw = ctx.measureText(tierText).width + 20;
+          drawRoundRect(ctx, lx + 112, cy + 43, tw, 24, 12);
+          ctx.fillStyle = tierText.includes('BLUE') ? '#2563eb' : tierText.includes('GOLD') ? '#d97706' : '#ed1c24';
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(tierText, lx + 122, cy + 60);
+
+          // Line 3: Full Name
+          ctx.fillStyle = '#334155';
+          ctx.font = '600 16px Sarabun, sans-serif';
+          ctx.fillText('3. ชื่อ-นามสกุล:', lx, cy + 88);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 17px Sarabun, sans-serif';
+          ctx.fillText(r.fullName, lx + 112, cy + 88);
+
+          // Line 4: Highlighted Staff Pill
+          const staffLabel = `👤 พนง.: ${formatStaffNameWithCode(r.staffName)}`;
+          ctx.font = '800 14px Sarabun, sans-serif';
+          const sw = Math.min(ctx.measureText(staffLabel).width + 22, W - pad * 2 - 48);
+          drawRoundRect(ctx, lx, cy + 98, sw, 26, 8);
           ctx.fillStyle = '#eef2ff';
           ctx.fill();
           ctx.strokeStyle = '#c7d2fe';
           ctx.lineWidth = 1;
           ctx.stroke();
           ctx.fillStyle = '#1b2a6b';
-          ctx.fillText(totalText, badgeX + 9, rowY + 19);
+          ctx.fillText(staffLabel, lx + 10, cy + 116);
 
-          // Day Count Pill on far right
-          const dayText = mode === 'day' ? `วันนี้ ${dayCnt} คน` : `สะสม ${totalCnt} คน`;
-          ctx.font = '800 15px Sarabun, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#ed1c24';
-          ctx.fillText(dayText, W - pad - 20, rowY + 20);
-          ctx.textAlign = 'left';
-
-          rowY += staffRowH;
-        });
-      }
-
-      // Section 2: Extracted Member Details (No Images)
-      y += staffSectionH + 14;
-      drawRoundRect(ctx, pad, y, W - pad * 2, detailH, 16);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#e2e8f0';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#1b2a6b';
-      ctx.font = '800 19px Sarabun, sans-serif';
-      ctx.fillText(`รายชื่อผู้โหลดแอป Thailand Post (${targetRecs.length} รายการ)`, pad + 18, y + 32);
-
-      let dy = y + 54;
-      if (detailGroups.length === 0) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 16px Sarabun, sans-serif';
-        ctx.fillText('ยังไม่มีรายการในวันที่เลือก', pad + 20, dy + 16);
-      } else {
-        detailGroups.forEach(g => {
-          // Staff sub-header bar
-          drawRoundRect(ctx, pad + 14, dy, W - pad * 2 - 28, 30, 8);
-          ctx.fillStyle = '#eef2ff';
-          ctx.fill();
-          ctx.fillStyle = '#1b2a6b';
-          ctx.font = '800 15px Sarabun, sans-serif';
-          ctx.fillText(`▸ ${g.cleanName}`, pad + 24, dy + 20);
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#ed1c24';
-          ctx.fillText(`${g.recs.length} คน`, W - pad - 24, dy + 20);
-          ctx.textAlign = 'left';
-          dy += 36;
-
-          g.recs.forEach((r, i) => {
-            const line = `${i + 1}) ${r.memberNo}  |  ${r.tier}  |  ${r.fullName}`;
-            ctx.fillStyle = '#334155';
-            ctx.font = '600 15px Sarabun, sans-serif';
-            ctx.fillText(line, pad + 26, dy + 17);
-            dy += 28;
-          });
-          dy += 14;
+          cy += cardH + cardGap;
         });
       }
 
