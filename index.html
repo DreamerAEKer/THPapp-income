@@ -1358,6 +1358,13 @@
       return `${d} ${months[m - 1]} ${y + 543}`;
     }
 
+    function formatThaiFullDate(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      return `${d} ${months[m - 1]} ${y + 543}`;
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -2549,7 +2556,8 @@
           const file = new File([blob], filename, { type: 'image/png' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             try {
-              await navigator.share({ files: [file], title: 'รายงาน แผนก ลธ.' });
+              const shareTitle = `รายงาน แผนก ลธ. ประจำวันที่ ${formatThaiFullDate(selectedDate)}`;
+              await navigator.share({ files: [file], title: shareTitle, text: shareTitle });
               return;
             } catch (err) {
               if (err && err.name === 'AbortError') return;
