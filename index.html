@@ -39,6 +39,7 @@
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 84px;
+      overflow-x: hidden;
     }
 
     /* Header */
@@ -90,28 +91,61 @@
       opacity: 0.9;
     }
     .topbar-actions {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .gear-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .gear-btn:hover { background: rgba(255, 255, 255, 0.26); }
+    .gear-btn.open { transform: rotate(45deg); background: rgba(255, 255, 255, 0.28); }
+    .gear-menu {
+      position: absolute;
+      top: 48px;
+      right: 0;
+      min-width: 190px;
+      background: #fff;
+      color: var(--text);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.2);
+      border: 1px solid var(--border);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 60;
+    }
+    .gear-menu.show { display: flex; }
+    .gear-menu-item {
+      width: 100%;
+      background: none;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
       display: flex;
       align-items: center;
       gap: 8px;
     }
-    .icon-btn {
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background 0.15s;
-    }
-    .icon-btn:hover {
-      background: rgba(255, 255, 255, 0.26);
-    }
+    .gear-menu-item:hover { background: var(--bg); color: var(--navy); }
 
     /* Main Layout */
     .container {
@@ -241,9 +275,11 @@
 
     /* Upload Zone */
     .upload-zone {
+      display: block;
+      width: 100%;
       border: 2px dashed #cbd5e1;
       border-radius: 14px;
-      padding: 24px 16px;
+      padding: 20px 14px;
       text-align: center;
       background: #f8fafc;
       cursor: pointer;
@@ -353,8 +389,11 @@
     }
     .row-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 10px;
+    }
+    @media (min-width: 520px) {
+      .row-2 { grid-template-columns: 1fr 1fr; }
     }
 
     /* Buttons */
@@ -763,11 +802,19 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button class="icon-btn" id="btnExport" title="สำรองข้อมูล JSON">ส่งออก JSON</button>
-        <label class="icon-btn" style="cursor:pointer;" title="นำเข้าข้อมูล JSON">
-          นำเข้า
-          <input type="file" id="inputImport" accept="application/json" style="display:none;" />
-        </label>
+        <button type="button" class="gear-btn" id="btnGear" title="ตั้งค่า / สำรองข้อมูล" aria-label="ตั้งค่า">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+        <div class="gear-menu" id="gearMenu">
+          <button type="button" class="gear-menu-item" id="btnExport">📤 ส่งออกข้อมูล (JSON)</button>
+          <label class="gear-menu-item" style="cursor:pointer;">
+            📥 นำเข้าข้อมูล (JSON)
+            <input type="file" id="inputImport" accept="application/json" style="display:none;" />
+          </label>
+        </div>
       </div>
     </div>
   </header>
@@ -1543,8 +1590,25 @@
         if (e.target.id === 'imgModal') e.currentTarget.classList.remove('show');
       });
 
+      // Gear Menu Toggle
+      const btnGear = document.getElementById('btnGear');
+      const gearMenu = document.getElementById('gearMenu');
+      btnGear.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = gearMenu.classList.toggle('show');
+        btnGear.classList.toggle('open', isOpen);
+      });
+      document.addEventListener('click', (e) => {
+        if (!gearMenu.contains(e.target) && e.target !== btnGear) {
+          gearMenu.classList.remove('show');
+          btnGear.classList.remove('open');
+        }
+      });
+
       // Export JSON
       document.getElementById('btnExport').addEventListener('click', () => {
+        gearMenu.classList.remove('show');
+        btnGear.classList.remove('open');
         const payload = { version: 2, exportedAt: new Date().toISOString(), staffList, records, deleteLogs };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
@@ -1556,6 +1620,8 @@
 
       // Import JSON
       document.getElementById('inputImport').addEventListener('change', async (e) => {
+        gearMenu.classList.remove('show');
+        btnGear.classList.remove('open');
         const file = e.target.files[0];
         if (!file) return;
         try {
