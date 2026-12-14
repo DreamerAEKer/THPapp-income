@@ -1071,9 +1071,10 @@
       <div style="font-weight:800; color:var(--navy); font-size:17px; margin-bottom:10px; padding-right:36px;">
         📋 รายงาน แผนก ลธ. (ส่ง LINE)
       </div>
-      <div style="display:flex; gap:8px; margin-bottom:10px;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btnReportAll" style="flex:1;">รายละเอียดวันนี้</button>
-        <button type="button" class="btn btn-outline btn-sm" id="btnReportDay" style="flex:1;">สรุปทุกคน (1–13)</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnReportAll" style="padding:8px 4px; font-size:12.5px;">รายละเอียด</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnReportPhoto" style="padding:8px 4px; font-size:12.5px;">พร้อมรูป (แผนก)</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnReportDay" style="padding:8px 4px; font-size:12.5px;">สรุป 1–13</button>
       </div>
       <div style="margin-bottom:10px; border:1.5px solid var(--border); border-radius:12px; overflow:hidden; background:#f8fafc;">
         <img id="reportCardPreview" alt="การ์ดรายงาน แผนก ลธ." style="width:100%; display:block;" />
@@ -1928,7 +1929,17 @@
       ctx.closePath();
     }
 
-    function renderDeptReportCard(mode) {
+    function loadImageFromDataUrl(src) {
+      return new Promise((resolve) => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function renderDeptReportCard(mode) {
       const selectedDate = document.getElementById('filterDate').value || getTodayStr();
       const dayRecs = records
         .filter(r => r.date === selectedDate)
@@ -2054,11 +2065,16 @@
         return;
       }
 
-      // ===== โหมด 2: การ์ดรายละเอียดวันนี้ (สไตล์ภาพที่ 3 — ตัดรูปออก) =====
-      const cardH = 134;
+      // ===== โหมด 2 & 3: การ์ดรายละเอียดวันนี้ (all = ไม่มีรูป, photo = มีรูปแนบด้านซ้าย) =====
+      const withPhoto = (mode === 'photo');
+      const cardH = withPhoto ? 148 : 134;
       const cardGap = 14;
       const listH = dayRecs.length === 0 ? 90 : dayRecs.length * (cardH + cardGap) - cardGap;
       const H = headerH + 24 + listH + 28;
+
+      const loadedThumbs = withPhoto
+        ? await Promise.all(dayRecs.map(r => loadImageFromDataUrl(r.imageDataUrl)))
+        : [];
 
       const canvas = document.createElement('canvas');
       canvas.width = W * dpr;
@@ -2125,12 +2141,45 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
-          // Left Accent Bar
-          drawRoundRect(ctx, pad, cy, 8, cardH, 4);
-          ctx.fillStyle = '#ed1c24';
-          ctx.fill();
-
-          const lx = pad + 24;
+          // Left Accent Bar or Photo Thumbnail
+          let lx = pad + 24;
+          if (withPhoto) {
+            const thumbX = pad + 14;
+            const thumbY = cy + 14;
+            const thumbW = 92;
+            const thumbH = cardH - 28;
+            ctx.save();
+            drawRoundRect(ctx, thumbX, thumbY, thumbW, thumbH, 10);
+            ctx.clip();
+            const thumbImg = loadedThumbs[idx];
+            if (thumbImg) {
+              // Cover fit
+              const imgRatio = thumbImg.width / thumbImg.height;
+              const boxRatio = thumbW / thumbH;
+              let dw = thumbW, dh = thumbH, dx = thumbX, dy = thumbY;
+              if (imgRatio > boxRatio) {
+                dw = thumbH * imgRatio;
+                dx = thumbX - (dw - thumbW) / 2;
+              } else {
+                dh = thumbW / imgRatio;
+                dy = thumbY - (dh - thumbH) / 2;
+              }
+              ctx.drawImage(thumbImg, dx, dy, dw, dh);
+            } else {
+              ctx.fillStyle = '#f1f5f9';
+              ctx.fillRect(thumbX, thumbY, thumbW, thumbH);
+            }
+            ctx.restore();
+            drawRoundRect(ctx, thumbX, thumbY, thumbW, thumbH, 10);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            lx = thumbX + thumbW + 16;
+          } else {
+            drawRoundRect(ctx, pad, cy, 8, cardH, 4);
+            ctx.fillStyle = '#ed1c24';
+            ctx.fill();
+          }
           // Line 1: Member No
           ctx.fillStyle = '#1b2a6b';
           ctx.font = '800 20px Sarabun, sans-serif';
@@ -2245,11 +2294,12 @@
       });
     }
 
-    function openDeptReport(mode = 'day') {
+    function openDeptReport(mode = 'all') {
       currentReportMode = mode;
       document.getElementById('btnReportDay').className = mode === 'day' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('btnReportAll').className = mode === 'all' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
-      document.getElementById('reportText').textContent = buildDeptReportText(mode);
+      document.getElementById('btnReportPhoto').className = mode === 'photo' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('reportText').textContent = buildDeptReportText(mode === 'day' ? 'day' : 'all');
       renderDeptReportCard(mode);
       renderThpWebReportBatches();
       document.getElementById('reportModal').classList.add('show');
@@ -2537,6 +2587,7 @@
       document.getElementById('btnBottomReport').addEventListener('click', () => openDeptReport('all'));
       document.getElementById('btnReportDay').addEventListener('click', () => openDeptReport('day'));
       document.getElementById('btnReportAll').addEventListener('click', () => openDeptReport('all'));
+      document.getElementById('btnReportPhoto').addEventListener('click', () => openDeptReport('photo'));
       document.getElementById('reportModalClose').addEventListener('click', () => {
         document.getElementById('reportModal').classList.remove('show');
       });
