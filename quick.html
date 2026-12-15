@@ -96,11 +96,11 @@
 
     /* Tabs */
     .tabs {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px;
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 12px;
     }
     .tab {
       border: 1.5px solid var(--border); background: #fff; color: var(--muted);
-      border-radius: 10px; padding: 9px 10px; font-family: inherit; font-size: 14px; font-weight: 800;
+      border-radius: 10px; padding: 9px 6px; font-family: inherit; font-size: 13px; font-weight: 800;
       cursor: pointer; transition: all 0.15s;
     }
     .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
@@ -201,16 +201,17 @@
       </div>
     </section>
 
-    <!-- 2. List + Copy + Rejected Tab -->
+    <!-- 2. List + Copy + History + Rejected Tabs -->
     <section class="card">
       <h2>
         <span>2. รายการรหัส &amp; ประวัติ</span>
-        <button type="button" class="btn btn-outline btn-sm" id="btnClearAll">ล้างทั้งหมด</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClearScreen">ล้างหน้าจอ (เก็บประวัติ)</button>
       </h2>
 
       <div class="tabs">
-        <button type="button" class="tab active" id="tabNormal">รายการปกติ (<span id="cntNormal">0</span>)</button>
-        <button type="button" class="tab" id="tabRejected">ไม่อนุมัติ / ต้องตาม (<span id="cntRejected">0</span>)</button>
+        <button type="button" class="tab active" id="tabCurrent">ชุดปัจจุบัน (<span id="cntCurrent">0</span>)</button>
+        <button type="button" class="tab" id="tabHistory">ประวัติ (<span id="cntHistory">0</span>)</button>
+        <button type="button" class="tab" id="tabRejected">ไม่อนุมัติ (<span id="cntRejected">0</span>)</button>
       </div>
 
       <!-- Manual add / edit input right above list -->
@@ -243,7 +244,19 @@
 
     let items = JSON.parse(localStorage.getItem(KEY_ITEMS) || '[]');
     let sources = JSON.parse(localStorage.getItem(KEY_SOURCES) || '[]');
-    let currentTab = 'normal'; // 'normal' | 'rejected'
+    let currentTab = 'current'; // 'current' | 'history' | 'rejected'
+
+    function archiveCurrentBatch() {
+      let moved = 0;
+      items.forEach(i => {
+        if (!i.archived && !i.rejected) {
+          i.archived = true;
+          moved++;
+        }
+      });
+      if (moved > 0) saveState();
+      return moved;
+    }
 
     function saveState() {
       localStorage.setItem(KEY_ITEMS, JSON.stringify(items));
@@ -284,6 +297,7 @@
         code,
         source: cleanSource,
         createdAt: nowThaiShort(),
+        archived: false,
         rejected: false,
         rejectReason: ''
       });
@@ -379,6 +393,10 @@
       const files = Array.from(fileList || []).filter(f => f.type && f.type.startsWith('image/'));
       if (files.length === 0) return;
 
+      // เก็บชุดเก่าบนหน้าจอเข้าประวัติให้อัตโนมัติ ก่อนนำเข้าชุดใหม่
+      archiveCurrentBatch();
+      currentTab = 'current';
+
       const bar = document.getElementById('ocrBar');
       const spin = document.getElementById('ocrSpin');
       const msg = document.getElementById('ocrMsg');
@@ -454,21 +472,34 @@
       });
     }
 
+    function getVisibleItems() {
+      if (currentTab === 'current') return items.filter(i => !i.archived && !i.rejected);
+      if (currentTab === 'history') return items.filter(i => i.archived && !i.rejected);
+      return items.filter(i => i.rejected);
+    }
+
     function renderItems() {
-      const normalItems = items.filter(i => !i.rejected);
+      const currentItems = items.filter(i => !i.archived && !i.rejected);
+      const historyItems = items.filter(i => i.archived && !i.rejected);
       const rejectedItems = items.filter(i => i.rejected);
-      document.getElementById('cntNormal').textContent = normalItems.length;
+
+      document.getElementById('cntCurrent').textContent = currentItems.length;
+      document.getElementById('cntHistory').textContent = historyItems.length;
       document.getElementById('cntRejected').textContent = rejectedItems.length;
 
-      document.getElementById('tabNormal').className = currentTab === 'normal' ? 'tab active' : 'tab';
+      document.getElementById('tabCurrent').className = currentTab === 'current' ? 'tab active' : 'tab';
+      document.getElementById('tabHistory').className = currentTab === 'history' ? 'tab active' : 'tab';
       document.getElementById('tabRejected').className = currentTab === 'rejected' ? 'tab active-red' : 'tab';
 
-      const visible = currentTab === 'normal' ? normalItems : rejectedItems;
+      const visible = getVisibleItems();
       const list = document.getElementById('itemList');
       list.innerHTML = '';
 
       if (visible.length === 0) {
-        list.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:13px; padding:18px;">${currentTab === 'normal' ? 'ยังไม่มีรหัสในลิสต์' : 'ไม่มีรายการไม่อนุมัติ'}</div>`;
+        const emptyMsg = currentTab === 'current'
+          ? 'ยังไม่มีรหัสในชุดปัจจุบัน (ลากภาพมาวางด้านบนได้เลย)'
+          : currentTab === 'history' ? 'ยังไม่มีประวัติ' : 'ไม่มีรายการไม่อนุมัติ';
+        list.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:13px; padding:18px;">${emptyMsg}</div>`;
         return;
       }
 
@@ -563,26 +594,27 @@
       }
     });
 
-    document.getElementById('tabNormal').addEventListener('click', () => { currentTab = 'normal'; renderItems(); });
+    document.getElementById('tabCurrent').addEventListener('click', () => { currentTab = 'current'; renderItems(); });
+    document.getElementById('tabHistory').addEventListener('click', () => { currentTab = 'history'; renderItems(); });
     document.getElementById('tabRejected').addEventListener('click', () => { currentTab = 'rejected'; renderItems(); });
 
-    document.getElementById('btnClearAll').addEventListener('click', () => {
-      const target = currentTab === 'normal' ? items.filter(i => !i.rejected) : items.filter(i => i.rejected);
-      if (target.length === 0) return;
-      if (!confirm(`ล้างรายการในแท็บ "${currentTab === 'normal' ? 'รายการปกติ' : 'ไม่อนุมัติ'}" ทั้งหมด (${target.length} รายการ) ใช่หรือไม่?`)) return;
-      items = currentTab === 'normal' ? items.filter(i => i.rejected) : items.filter(i => !i.rejected);
-      saveState();
+    document.getElementById('btnClearScreen').addEventListener('click', () => {
+      const moved = archiveCurrentBatch();
+      if (moved === 0) {
+        toast('หน้าจอชุดปัจจุบันว่างอยู่แล้ว');
+        return;
+      }
       renderItems();
-      toast('ล้างรายการในแท็บนี้แล้ว');
+      toast(`ล้างหน้าจอแล้ว (เก็บ ${moved} รายการเข้าประวัติ)`);
     });
 
     document.getElementById('btnCopyCodes').addEventListener('click', () => {
-      const list = currentTab === 'normal' ? items.filter(i => !i.rejected) : items.filter(i => i.rejected);
+      const list = getVisibleItems();
       copyText(list.map(i => i.code).join('\n'), `คัดลอก ${list.length} รหัสแล้ว`);
     });
 
     document.getElementById('btnCopyWithNote').addEventListener('click', () => {
-      const list = currentTab === 'normal' ? items.filter(i => !i.rejected) : items.filter(i => i.rejected);
+      const list = getVisibleItems();
       const text = list.map((i, idx) =>
         `${idx + 1}. ${i.code}${i.source ? ` (${i.source})` : ''}${i.rejected && i.rejectReason ? ` — [ไม่อนุมัติ: ${i.rejectReason}]` : ''}`
       ).join('\n');
