@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ดึงรหัส POST Family — แบบด่วน (ผช.)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --red: #ed1c24;
+      --red-dark: #c81018;
+      --navy: #1b2a6b;
+      --navy-soft: #eef2ff;
+      --bg: #f4f6fa;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden;
+      font-family: 'Sarabun', -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--red-dark) 100%);
+      color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.16);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 800; }
+    header p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
+    .wrap {
+      max-width: 640px; margin: 0 auto; padding: 14px 12px 40px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 16px 14px;
+      border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    .card h2 {
+      margin: 0 0 12px; font-size: 16px; font-weight: 800; color: var(--navy);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .upload-zone {
+      display: block; width: 100%;
+      border: 2px dashed #cbd5e1; border-radius: 14px; padding: 20px 12px;
+      text-align: center; background: #f8fafc; cursor: pointer;
+    }
+    .upload-zone:hover { border-color: var(--red); background: #fff1f2; }
+    .upload-zone input { display: none; }
+    .preview {
+      margin-top: 10px; display: none; justify-content: center;
+    }
+    .preview.show { display: flex; }
+    .preview img {
+      max-height: 200px; max-width: 100%; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .ocr-bar {
+      display: none; align-items: center; gap: 8px; margin-top: 10px;
+      padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      background: var(--navy-soft); color: var(--navy);
+    }
+    .ocr-bar.show { display: flex; }
+    .ocr-bar.ok { background: #dcfce7; color: #166534; }
+    .ocr-bar.warn { background: #fef3c7; color: #92400e; }
+    .spinner {
+      width: 16px; height: 16px; border: 2.5px solid rgba(27,42,107,0.25);
+      border-top-color: var(--navy); border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .field { margin-top: 12px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .input {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      border-radius: 11px; font-family: inherit; font-size: 15px; outline: none;
+    }
+    .input:focus { border-color: var(--navy); }
+
+    .chips {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--navy-soft); color: var(--navy);
+      border: 1px solid #c7d2fe; border-radius: 999px;
+      padding: 5px 11px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .chip:hover { background: #dbeafe; }
+    .chip .x {
+      color: var(--muted); font-weight: 800; padding-left: 2px;
+    }
+    .chip .x:hover { color: var(--red); }
+
+    .btn {
+      border: none; border-radius: 11px; padding: 11px 14px;
+      font-family: inherit; font-size: 15px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary {
+      width: 100%; margin-top: 12px;
+      background: linear-gradient(135deg, var(--red), var(--red-dark)); color: #fff;
+    }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+
+    .item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px;
+      background: #f8fafc; margin-bottom: 8px;
+    }
+    .item:last-child { margin-bottom: 0; }
+    .code { font-family: monospace; font-size: 15px; font-weight: 800; color: var(--navy); }
+    .note { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .del {
+      background: none; border: none; color: #94a3b8; font-size: 17px; cursor: pointer; padding: 4px 6px;
+    }
+    .del:hover { color: var(--red); }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--navy); color: #fff; padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ดึงรหัส POST Family (แบบด่วน)</h1>
+    <p>สำหรับ ผช. • แยกอิสระ ไม่เกี่ยวกับแอปหลัก</p>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>1. ใส่ภาพเพื่อดึงรหัส</h2>
+      <label class="upload-zone">
+        <input type="file" id="fileInput" accept="image/*" />
+        <div style="font-size:28px; margin-bottom:4px;">📷</div>
+        <div style="font-weight:800; color:var(--navy);">แตะเพื่อเลือกรูปภาพ หรือ ถ่ายภาพหน้าจอ</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:3px;">ระบบจะดึงรหัส THP-XXXXXXXX ให้อัตโนมัติ</div>
+      </label>
+
+      <div class="preview" id="previewBox">
+        <img id="previewImg" alt="ตัวอย่างภาพ" />
+      </div>
+
+      <div class="ocr-bar" id="ocrBar">
+        <div class="spinner" id="ocrSpin"></div>
+        <span id="ocrMsg">กำลังอ่านรหัสจากภาพ...</span>
+      </div>
+
+      <form id="addForm">
+        <div class="field">
+          <label for="fCode">รหัส POST Family</label>
+          <input class="input" id="fCode" type="text" placeholder="เช่น THP-56082409" required />
+        </div>
+
+        <div class="field">
+          <label for="fSource">หมายเหตุ (มาจากใคร)</label>
+          <input class="input" id="fSource" type="text" list="sourceList" placeholder="พิมพ์ชื่อ หรือ แตะเลือกจากที่เคยบันทึกด้านล่าง" />
+          <datalist id="sourceList"></datalist>
+          <div class="chips" id="sourceChips"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">+ เพิ่มเข้าลิสต์</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span>2. รายการที่เก็บไว้ (<span id="countNum">0</span>)</span>
+        <button type="button" class="btn btn-outline btn-sm" id="btnClearAll">ล้างทั้งหมด</button>
+      </h2>
+
+      <div id="itemList"></div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-navy btn-sm" id="btnCopyCodes">📋 คัดลอกเฉพาะรหัส THP</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCopyWithNote">📋 คัดลอกพร้อมหมายเหตุ</button>
+      </div>
+      <a href="https://superapp-coupons.thailandpost.co.th/webreport/registerReports.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="width:100%; margin-top:8px; text-decoration:none; color:var(--navy);">
+        🌐 เปิดเว็บกรอกรายงาน ปณท. ↗
+      </a>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const KEY_ITEMS = 'pf_quick_items_v1';
+    const KEY_SOURCES = 'pf_quick_sources_v1';
+
+    let items = JSON.parse(localStorage.getItem(KEY_ITEMS) || '[]');
+    let sources = JSON.parse(localStorage.getItem(KEY_SOURCES) || '[]');
+
+    function saveState() {
+      localStorage.setItem(KEY_ITEMS, JSON.stringify(items));
+      localStorage.setItem(KEY_SOURCES, JSON.stringify(sources));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // ===== OCR (2-pass: standard + white-on-red) =====
+    function loadImg(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = (e) => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = rej;
+          img.src = e.target.result;
+        };
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    function makeCanvas(img, redMode) {
+      const scale = Math.min(1.5, 1400 / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      const data = ctx.getImageData(0, 0, c.width, c.height);
+      const d = data.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (redMode) {
+          const isWhite = (d[i + 1] > 145 && d[i + 2] > 145 && d[i] > 155);
+          d[i] = d[i + 1] = d[i + 2] = isWhite ? 0 : 255;
+        } else {
+          let g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          g = Math.max(0, Math.min(255, (g - 128) * 1.45 + 128));
+          d[i] = d[i + 1] = d[i + 2] = g;
+        }
+      }
+      ctx.putImageData(data, 0, 0);
+      return c;
+    }
+
+    function extractCode(text) {
+      const m = text.match(/[T1I][HNMP][PF][\s\-–_.:]*([0-9OIlSB]{6,12})/i);
+      if (m) {
+        const digits = m[1].replace(/O/gi, '0').replace(/[Il]/g, '1').replace(/S/gi, '5').replace(/B/gi, '8');
+        return `THP-${digits}`;
+      }
+      const fb = text.match(/(?:no\.?\s*|Family\s*No\.?\s*)([0-9]{7,10})/i) || text.match(/\b(56\d{6})\b/);
+      return fb ? `THP-${fb[1]}` : '';
+    }
+
+    async function runOcr(img) {
+      const bar = document.getElementById('ocrBar');
+      const spin = document.getElementById('ocrSpin');
+      const msg = document.getElementById('ocrMsg');
+      bar.className = 'ocr-bar show';
+      spin.style.display = 'block';
+      msg.textContent = 'กำลังอ่านรหัสจากภาพ...';
+
+      try {
+        const r1 = await Tesseract.recognize(makeCanvas(img, false), 'eng');
+        let code = extractCode(r1.data.text || '');
+        if (!code) {
+          msg.textContent = 'กำลังอ่านตัวอักษรบนบัตรแดง...';
+          const r2 = await Tesseract.recognize(makeCanvas(img, true), 'eng');
+          code = extractCode(r2.data.text || '');
+        }
+        spin.style.display = 'none';
+        if (code) {
+          document.getElementById('fCode').value = code;
+          bar.className = 'ocr-bar show ok';
+          msg.textContent = `พบรหัส: ${code}`;
+        } else {
+          bar.className = 'ocr-bar show warn';
+          msg.textContent = 'อ่านรหัสไม่ชัด กรุณาพิมพ์กรอกเองในช่องด้านล่าง';
+        }
+      } catch {
+        spin.style.display = 'none';
+        bar.className = 'ocr-bar show warn';
+        msg.textContent = 'ไม่สามารถอ่านภาพได้ กรุณาพิมพ์รหัสเอง';
+      }
+    }
+
+    // ===== Render =====
+    function renderSources() {
+      const dl = document.getElementById('sourceList');
+      const chips = document.getElementById('sourceChips');
+      dl.innerHTML = '';
+      chips.innerHTML = '';
+      sources.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        dl.appendChild(opt);
+
+        const c = document.createElement('div');
+        c.className = 'chip';
+        c.innerHTML = `<span>${esc(name)}</span><span class="x" title="ลบออกจากความจำ">&times;</span>`;
+        c.addEventListener('click', (e) => {
+          if (e.target.classList.contains('x')) {
+            sources = sources.filter(s => s !== name);
+            saveState();
+            renderSources();
+            return;
+          }
+          document.getElementById('fSource').value = name;
+        });
+        chips.appendChild(c);
+      });
+    }
+
+    function renderItems() {
+      document.getElementById('countNum').textContent = items.length;
+      const list = document.getElementById('itemList');
+      list.innerHTML = '';
+      if (items.length === 0) {
+        list.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:13px; padding:16px;">ยังไม่มีรหัสในลิสต์</div>';
+        return;
+      }
+      items.forEach((it, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `
+          <div>
+            <div class="code">${idx + 1}. ${esc(it.code)}</div>
+            ${it.source ? `<div class="note">มาจาก: ${esc(it.source)}</div>` : ''}
+          </div>
+          <button type="button" class="del" title="ลบ">&times;</button>
+        `;
+        div.querySelector('.del').addEventListener('click', () => {
+          items.splice(idx, 1);
+          saveState();
+          renderItems();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    async function copyText(text, okMsg) {
+      if (!text) { toast('ยังไม่มีข้อมูลให้คัดลอก'); return; }
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      toast(okMsg);
+    }
+
+    // ===== Events =====
+    document.getElementById('fileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = await loadImg(file);
+      document.getElementById('previewImg').src = img.src;
+      document.getElementById('previewBox').classList.add('show');
+      runOcr(img);
+    });
+
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('fCode').value.trim().toUpperCase();
+      const source = document.getElementById('fSource').value.trim();
+      if (!code) return;
+
+      if (items.some(i => i.code === code)) {
+        toast(`รหัส ${code} มีอยู่ในลิสต์แล้ว!`);
+        return;
+      }
+
+      items.push({ code, source });
+      if (source && !sources.includes(source)) {
+        sources.unshift(source);
+        if (sources.length > 20) sources.pop();
+      }
+      saveState();
+      renderSources();
+      renderItems();
+
+      document.getElementById('fCode').value = '';
+      document.getElementById('fileInput').value = '';
+      document.getElementById('previewBox').classList.remove('show');
+      document.getElementById('ocrBar').className = 'ocr-bar';
+      toast(`เพิ่ม ${code} แล้ว`);
+    });
+
+    document.getElementById('btnClearAll').addEventListener('click', () => {
+      if (items.length === 0) return;
+      if (!confirm('ล้างรายการทั้งหมดในหน้านี้ใช่หรือไม่?')) return;
+      items = [];
+      saveState();
+      renderItems();
+      toast('ล้างรายการทั้งหมดแล้ว');
+    });
+
+    document.getElementById('btnCopyCodes').addEventListener('click', () => {
+      const text = items.map(i => i.code).join('\n');
+      copyText(text, `คัดลอก ${items.length} รหัสแล้ว`);
+    });
+
+    document.getElementById('btnCopyWithNote').addEventListener('click', () => {
+      const text = items.map((i, idx) => `${idx + 1}. ${i.code}${i.source ? ` (${i.source})` : ''}`).join('\n');
+      copyText(text, 'คัดลอกรหัสพร้อมหมายเหตุแล้ว');
+    });
+
+    renderSources();
+    renderItems();
+  </script>
+</body>
+</html>
