@@ -12,6 +12,7 @@
     :root {
       --red: #ed1c24;
       --red-dark: #c81018;
+      --red-soft: #fef2f2;
       --navy: #1b2a6b;
       --navy-soft: #eef2ff;
       --bg: #f4f6fa;
@@ -34,7 +35,7 @@
     header h1 { margin: 0; font-size: 18px; font-weight: 800; }
     header p { margin: 2px 0 0; font-size: 12px; opacity: 0.9; }
     .wrap {
-      max-width: 640px; margin: 0 auto; padding: 14px 12px 40px;
+      max-width: 720px; margin: 0 auto; padding: 14px 12px 48px;
       display: flex; flex-direction: column; gap: 14px;
     }
     .card {
@@ -42,23 +43,22 @@
       border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
     }
     .card h2 {
-      margin: 0 0 12px; font-size: 16px; font-weight: 800; color: var(--navy);
+      margin: 0 0 10px; font-size: 16px; font-weight: 800; color: var(--navy);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
+
+    /* Drag & Drop Upload Zone */
     .upload-zone {
       display: block; width: 100%;
-      border: 2px dashed #cbd5e1; border-radius: 14px; padding: 20px 12px;
+      border: 2px dashed #94a3b8; border-radius: 14px; padding: 22px 14px;
       text-align: center; background: #f8fafc; cursor: pointer;
+      transition: all 0.15s;
     }
-    .upload-zone:hover { border-color: var(--red); background: #fff1f2; }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--red); background: var(--red-soft); transform: scale(1.005);
+    }
     .upload-zone input { display: none; }
-    .preview {
-      margin-top: 10px; display: none; justify-content: center;
-    }
-    .preview.show { display: flex; }
-    .preview img {
-      max-height: 200px; max-width: 100%; border-radius: 10px; border: 1px solid var(--border);
-    }
+
     .ocr-bar {
       display: none; align-items: center; gap: 8px; margin-top: 10px;
       padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
@@ -67,58 +67,98 @@
     .ocr-bar.show { display: flex; }
     .ocr-bar.ok { background: #dcfce7; color: #166534; }
     .ocr-bar.warn { background: #fef3c7; color: #92400e; }
+    .ocr-bar.danger { background: var(--red-soft); color: #991b1b; border: 1px solid #fca5a5; }
     .spinner {
       width: 16px; height: 16px; border: 2.5px solid rgba(27,42,107,0.25);
       border-top-color: var(--navy); border-radius: 50%; animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    .field { margin-top: 12px; }
-    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .field { margin-top: 10px; }
+    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
     .input {
-      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border);
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border);
       border-radius: 11px; font-family: inherit; font-size: 15px; outline: none;
     }
     .input:focus { border-color: var(--navy); }
 
-    .chips {
-      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
-    }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip {
       display: inline-flex; align-items: center; gap: 5px;
       background: var(--navy-soft); color: var(--navy);
       border: 1px solid #c7d2fe; border-radius: 999px;
-      padding: 5px 11px; font-size: 13px; font-weight: 700; cursor: pointer;
+      padding: 4px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .chip:hover { background: #dbeafe; }
-    .chip .x {
-      color: var(--muted); font-weight: 800; padding-left: 2px;
-    }
+    .chip .x { color: var(--muted); font-weight: 800; padding-left: 2px; }
     .chip .x:hover { color: var(--red); }
 
+    /* Tabs */
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px;
+    }
+    .tab {
+      border: 1.5px solid var(--border); background: #fff; color: var(--muted);
+      border-radius: 10px; padding: 9px 10px; font-family: inherit; font-size: 14px; font-weight: 800;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .tab.active-red { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* Manual Add Row */
+    .manual-row {
+      display: flex; gap: 6px; margin-bottom: 12px;
+    }
+
     .btn {
-      border: none; border-radius: 11px; padding: 11px 14px;
-      font-family: inherit; font-size: 15px; font-weight: 700;
+      border: none; border-radius: 10px; padding: 10px 14px;
+      font-family: inherit; font-size: 14px; font-weight: 700;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .btn-primary {
-      width: 100%; margin-top: 12px;
-      background: linear-gradient(135deg, var(--red), var(--red-dark)); color: #fff;
-    }
+    .btn-primary { background: linear-gradient(135deg, var(--red), var(--red-dark)); color: #fff; }
     .btn-navy { background: var(--navy); color: #fff; }
     .btn-outline { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
     .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
 
+    /* List Items with Long-Press Hold Fill */
     .item {
+      position: relative; overflow: hidden;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 10px 12px; border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 12px;
       background: #f8fafc; margin-bottom: 8px;
+      user-select: none; -webkit-user-select: none; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
     .item:last-child { margin-bottom: 0; }
-    .code { font-family: monospace; font-size: 15px; font-weight: 800; color: var(--navy); }
+    .item.rejected {
+      background: var(--red-soft); border-color: #fca5a5;
+    }
+    .item .hold-fill {
+      position: absolute; inset: 0; width: 0%;
+      background: rgba(237, 28, 36, 0.18); pointer-events: none; transition: width 0s;
+    }
+    .item.rejected .hold-fill {
+      background: rgba(22, 163, 74, 0.2);
+    }
+    .item.holding .hold-fill {
+      width: 100%; transition: width 0.6s linear;
+    }
+    .item-body { position: relative; z-index: 1; min-width: 0; flex: 1; }
+    .code {
+      font-family: monospace; font-size: 15px; font-weight: 800; color: var(--navy);
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .item.rejected .code { color: #b91c1c; }
+    .rej-badge {
+      font-family: 'Sarabun', sans-serif; font-size: 11px; font-weight: 800;
+      background: var(--red); color: #fff; padding: 1px 7px; border-radius: 999px;
+    }
     .note { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .rej-reason { font-size: 12.5px; color: #b91c1c; font-weight: 700; margin-top: 3px; }
     .del {
-      background: none; border: none; color: #94a3b8; font-size: 17px; cursor: pointer; padding: 4px 6px;
+      position: relative; z-index: 2;
+      background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 4px 6px;
     }
     .del:hover { color: var(--red); }
 
@@ -133,50 +173,55 @@
 <body>
   <header>
     <h1>ดึงรหัส POST Family (แบบด่วน)</h1>
-    <p>สำหรับ ผช. • แยกอิสระ ไม่เกี่ยวกับแอปหลัก</p>
+    <p>สำหรับ ผช. • ลากวาง / วางรูป (Ctrl+V) • แยกอิสระไม่เกี่ยวกับแอปหลัก</p>
   </header>
 
   <main class="wrap">
+    <!-- 1. Drag & Drop + Source Memory -->
     <section class="card">
-      <h2>1. ใส่ภาพเพื่อดึงรหัส</h2>
-      <label class="upload-zone">
-        <input type="file" id="fileInput" accept="image/*" multiple />
-        <div style="font-size:28px; margin-bottom:4px;">📷</div>
-        <div style="font-weight:800; color:var(--navy);">แตะเพื่อเลือกรูปภาพ (เลือกทีละหลายภาพได้)</div>
-        <div style="font-size:12px; color:var(--muted); margin-top:3px;">เลือก 1 ภาพเพื่อตรวจสอบก่อนเพิ่ม • เลือกหลายภาพระบบจะดึงรหัสเข้าลิสต์ให้อัตโนมัติ</div>
-      </label>
+      <h2>1. ลากภาพมาวาง หรือ เลือกภาพ (ดึงลงลิสต์อัตโนมัติ)</h2>
 
-      <div class="preview" id="previewBox">
-        <img id="previewImg" alt="ตัวอย่างภาพ" />
+      <div class="field" style="margin-top:0; margin-bottom:10px;">
+        <label for="fSource">หมายเหตุ (มาจากใคร) — ไม่กรอกก็เก็บประวัติให้เลย</label>
+        <input class="input" id="fSource" type="text" list="sourceList" placeholder="พิมพ์ชื่อ หรือ แตะเลือกจากความจำด้านล่าง" />
+        <datalist id="sourceList"></datalist>
+        <div class="chips" id="sourceChips"></div>
       </div>
+
+      <label class="upload-zone" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" multiple />
+        <div style="font-size:30px; margin-bottom:4px;">📷</div>
+        <div style="font-weight:800; color:var(--navy);">ลากรูปมาวางที่นี่ • แตะเลือกหลายภาพ • หรือกด Ctrl+V วางภาพ</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:3px;">ระบบจะดึงรหัส THP-XXXXXXXX ลงลิสต์ด้านล่าง + ตรวจจับเลขซ้ำให้อัตโนมัติ</div>
+      </label>
 
       <div class="ocr-bar" id="ocrBar">
         <div class="spinner" id="ocrSpin"></div>
         <span id="ocrMsg">กำลังอ่านรหัสจากภาพ...</span>
       </div>
-
-      <form id="addForm">
-        <div class="field">
-          <label for="fCode">รหัส POST Family</label>
-          <input class="input" id="fCode" type="text" placeholder="เช่น THP-56082409" required />
-        </div>
-
-        <div class="field">
-          <label for="fSource">หมายเหตุ (มาจากใคร)</label>
-          <input class="input" id="fSource" type="text" list="sourceList" placeholder="พิมพ์ชื่อ หรือ แตะเลือกจากที่เคยบันทึกด้านล่าง" />
-          <datalist id="sourceList"></datalist>
-          <div class="chips" id="sourceChips"></div>
-        </div>
-
-        <button type="submit" class="btn btn-primary">+ เพิ่มเข้าลิสต์</button>
-      </form>
     </section>
 
+    <!-- 2. List + Copy + Rejected Tab -->
     <section class="card">
       <h2>
-        <span>2. รายการที่เก็บไว้ (<span id="countNum">0</span>)</span>
+        <span>2. รายการรหัส &amp; ประวัติ</span>
         <button type="button" class="btn btn-outline btn-sm" id="btnClearAll">ล้างทั้งหมด</button>
       </h2>
+
+      <div class="tabs">
+        <button type="button" class="tab active" id="tabNormal">รายการปกติ (<span id="cntNormal">0</span>)</button>
+        <button type="button" class="tab" id="tabRejected">ไม่อนุมัติ / ต้องตาม (<span id="cntRejected">0</span>)</button>
+      </div>
+
+      <!-- Manual add / edit input right above list -->
+      <form class="manual-row" id="manualForm">
+        <input class="input" id="fManualCode" type="text" placeholder="พิมพ์รหัสเพิ่มเอง เช่น THP-56082409" />
+        <button type="submit" class="btn btn-primary" style="white-space:nowrap;">+ เพิ่ม</button>
+      </form>
+
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">
+        💡 <strong>กดค้าง</strong> ที่รายการใดก็ได้ เพื่อทำเครื่องหมาย <strong style="color:var(--red);">ไม่อนุมัติ (ตัวแดง)</strong> หรือกดค้างอีกครั้งเพื่อ <strong>ปลดออก</strong>
+      </div>
 
       <div id="itemList"></div>
 
@@ -198,6 +243,7 @@
 
     let items = JSON.parse(localStorage.getItem(KEY_ITEMS) || '[]');
     let sources = JSON.parse(localStorage.getItem(KEY_SOURCES) || '[]');
+    let currentTab = 'normal'; // 'normal' | 'rejected'
 
     function saveState() {
       localStorage.setItem(KEY_ITEMS, JSON.stringify(items));
@@ -208,11 +254,67 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
+      setTimeout(() => el.classList.remove('show'), 2400);
     }
 
     function esc(s) {
       return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function nowThaiShort() {
+      const d = new Date();
+      const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function normalizeCode(c) {
+      return String(c || '').trim().toUpperCase().replace(/\s+/g, '');
+    }
+
+    function addCodeToList(rawCode, source) {
+      const code = normalizeCode(rawCode);
+      if (!code) return { status: 'invalid' };
+      const existing = items.find(i => normalizeCode(i.code) === code);
+      if (existing) {
+        return { status: 'dup', existing };
+      }
+      const cleanSource = String(source || '').trim();
+      items.unshift({
+        id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        code,
+        source: cleanSource,
+        createdAt: nowThaiShort(),
+        rejected: false,
+        rejectReason: ''
+      });
+      if (cleanSource && !sources.includes(cleanSource)) {
+        sources.unshift(cleanSource);
+        if (sources.length > 20) sources.pop();
+      }
+      saveState();
+      return { status: 'added', code };
+    }
+
+    // ===== Long-press helper (~600ms) =====
+    function attachLongPress(el, onComplete, duration = 600) {
+      let timer = null;
+      const start = (e) => {
+        if (e.target.closest('.del')) return;
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        el.classList.add('holding');
+        timer = setTimeout(() => {
+          el.classList.remove('holding');
+          timer = null;
+          onComplete();
+        }, duration);
+      };
+      const cancel = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        el.classList.remove('holding');
+      };
+      el.addEventListener('mousedown', start);
+      el.addEventListener('touchstart', start, { passive: true });
+      ['mouseup', 'mouseleave', 'touchend', 'touchcancel', 'touchmove'].forEach(ev => el.addEventListener(ev, cancel));
     }
 
     // ===== OCR (2-pass: standard + white-on-red) =====
@@ -273,33 +375,10 @@
       return code;
     }
 
-    async function runOcr(img) {
-      const bar = document.getElementById('ocrBar');
-      const spin = document.getElementById('ocrSpin');
-      const msg = document.getElementById('ocrMsg');
-      bar.className = 'ocr-bar show';
-      spin.style.display = 'block';
-      msg.textContent = 'กำลังอ่านรหัสจากภาพ...';
+    async function processFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f.type && f.type.startsWith('image/'));
+      if (files.length === 0) return;
 
-      try {
-        const code = await extractCodeFromImage(img);
-        spin.style.display = 'none';
-        if (code) {
-          document.getElementById('fCode').value = code;
-          bar.className = 'ocr-bar show ok';
-          msg.textContent = `พบรหัส: ${code}`;
-        } else {
-          bar.className = 'ocr-bar show warn';
-          msg.textContent = 'อ่านรหัสไม่ชัด กรุณาพิมพ์กรอกเองในช่องด้านล่าง';
-        }
-      } catch {
-        spin.style.display = 'none';
-        bar.className = 'ocr-bar show warn';
-        msg.textContent = 'ไม่สามารถอ่านภาพได้ กรุณาพิมพ์รหัสเอง';
-      }
-    }
-
-    async function runBatchOcr(files) {
       const bar = document.getElementById('ocrBar');
       const spin = document.getElementById('ocrSpin');
       const msg = document.getElementById('ocrMsg');
@@ -308,40 +387,44 @@
       bar.className = 'ocr-bar show';
       spin.style.display = 'block';
 
-      let added = 0, dup = 0, failed = 0;
+      let added = 0, dupList = [], failed = 0;
       for (let i = 0; i < files.length; i++) {
-        msg.textContent = `กำลังอ่านภาพที่ ${i + 1} / ${files.length}...`;
+        msg.textContent = files.length === 1
+          ? 'กำลังอ่านรหัสจากภาพ...'
+          : `กำลังอ่านภาพที่ ${i + 1} / ${files.length}...`;
         try {
           const img = await loadImg(files[i]);
-          document.getElementById('previewImg').src = img.src;
-          document.getElementById('previewBox').classList.add('show');
           const code = await extractCodeFromImage(img);
           if (!code) {
             failed++;
-          } else if (items.some(it => it.code === code)) {
-            dup++;
           } else {
-            items.push({ code, source });
-            added++;
+            const res = addCodeToList(code, source);
+            if (res.status === 'added') added++;
+            else if (res.status === 'dup') dupList.push(res.existing);
           }
         } catch {
           failed++;
         }
       }
 
-      if (added > 0 && source && !sources.includes(source)) {
-        sources.unshift(source);
-        if (sources.length > 20) sources.pop();
-      }
-      saveState();
       renderSources();
       renderItems();
-
       spin.style.display = 'none';
-      bar.className = added > 0 ? 'ocr-bar show ok' : 'ocr-bar show warn';
-      msg.textContent = `เสร็จแล้ว: เพิ่มใหม่ ${added} รหัส` + (dup ? ` • ซ้ำ ${dup}` : '') + (failed ? ` • อ่านไม่ชัด ${failed}` : '');
       document.getElementById('fileInput').value = '';
-      toast(`เพิ่มอัตโนมัติ ${added} รหัส`);
+
+      if (dupList.length > 0 && added === 0) {
+        const d0 = dupList[0];
+        bar.className = 'ocr-bar show danger';
+        msg.textContent = `⚠️ เลขซ้ำ! ${d0.code} เคยลงไปแล้ว${d0.source ? ` (มาจาก: ${d0.source})` : ''}${d0.rejected ? ' [ไม่อนุมัติ]' : ''}`;
+        toast(`⚠️ พบเลขซ้ำ ${dupList.length} รายการ`);
+      } else if (added > 0) {
+        bar.className = 'ocr-bar show ok';
+        msg.textContent = `✅ เพิ่มลงลิสต์แล้ว ${added} รหัส` + (dupList.length ? ` • ซ้ำ ${dupList.length}` : '') + (failed ? ` • อ่านไม่ชัด ${failed}` : '');
+        toast(`เพิ่ม ${added} รหัสเรียบร้อย`);
+      } else {
+        bar.className = 'ocr-bar show warn';
+        msg.textContent = 'อ่านรหัสไม่ชัด กรุณาพิมพ์เพิ่มเองในช่องด้านล่าง';
+      }
     }
 
     // ===== Render =====
@@ -372,25 +455,62 @@
     }
 
     function renderItems() {
-      document.getElementById('countNum').textContent = items.length;
+      const normalItems = items.filter(i => !i.rejected);
+      const rejectedItems = items.filter(i => i.rejected);
+      document.getElementById('cntNormal').textContent = normalItems.length;
+      document.getElementById('cntRejected').textContent = rejectedItems.length;
+
+      document.getElementById('tabNormal').className = currentTab === 'normal' ? 'tab active' : 'tab';
+      document.getElementById('tabRejected').className = currentTab === 'rejected' ? 'tab active-red' : 'tab';
+
+      const visible = currentTab === 'normal' ? normalItems : rejectedItems;
       const list = document.getElementById('itemList');
       list.innerHTML = '';
-      if (items.length === 0) {
-        list.innerHTML = '<div style="text-align:center; color:var(--muted); font-size:13px; padding:16px;">ยังไม่มีรหัสในลิสต์</div>';
+
+      if (visible.length === 0) {
+        list.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:13px; padding:18px;">${currentTab === 'normal' ? 'ยังไม่มีรหัสในลิสต์' : 'ไม่มีรายการไม่อนุมัติ'}</div>`;
         return;
       }
-      items.forEach((it, idx) => {
+
+      visible.forEach((it, idx) => {
         const div = document.createElement('div');
-        div.className = 'item';
+        div.className = `item ${it.rejected ? 'rejected' : ''}`;
         div.innerHTML = `
-          <div>
-            <div class="code">${idx + 1}. ${esc(it.code)}</div>
-            ${it.source ? `<div class="note">มาจาก: ${esc(it.source)}</div>` : ''}
+          <div class="hold-fill"></div>
+          <div class="item-body">
+            <div class="code">
+              <span>${idx + 1}. ${esc(it.code)}</span>
+              ${it.rejected ? '<span class="rej-badge">ไม่อนุมัติ</span>' : ''}
+            </div>
+            <div class="note">${it.source ? `มาจาก: <strong>${esc(it.source)}</strong>` : 'ไม่มีหมายเหตุ'}${it.createdAt ? ` • ${esc(it.createdAt)}` : ''}</div>
+            ${it.rejected && it.rejectReason ? `<div class="rej-reason">หมายเหตุ: ${esc(it.rejectReason)}</div>` : ''}
           </div>
           <button type="button" class="del" title="ลบ">&times;</button>
         `;
-        div.querySelector('.del').addEventListener('click', () => {
-          items.splice(idx, 1);
+
+        // Long-press to toggle rejected (ตัวแดง) / un-reject (ปลด)
+        attachLongPress(div, () => {
+          if (!it.rejected) {
+            const reason = prompt(`ทำเครื่องหมาย "${it.code}" เป็น ไม่อนุมัติ (ตัวแดง)\nระบุหมายเหตุ:`, it.rejectReason || 'ไม่มีข้อมูลผู้ใช้บน Thailand Post App');
+            if (reason === null) return;
+            it.rejected = true;
+            it.rejectReason = reason.trim();
+            saveState();
+            renderItems();
+            toast(`ย้าย ${it.code} ไปแท็บ ไม่อนุมัติ แล้ว`);
+          } else {
+            if (!confirm(`ปลดสถานะ "ไม่อนุมัติ" ของ ${it.code} กลับเป็นรายการปกติใช่หรือไม่?`)) return;
+            it.rejected = false;
+            it.rejectReason = '';
+            saveState();
+            renderItems();
+            toast(`ปลดสถานะ ${it.code} กลับเป็นปกติแล้ว`);
+          }
+        });
+
+        div.querySelector('.del').addEventListener('click', (e) => {
+          e.stopPropagation();
+          items = items.filter(x => x !== it);
           saveState();
           renderItems();
         });
@@ -410,62 +530,62 @@
     }
 
     // ===== Events =====
-    document.getElementById('fileInput').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []).filter(f => f.type.startsWith('image/'));
-      if (files.length === 0) return;
-      if (files.length === 1) {
-        const img = await loadImg(files[0]);
-        document.getElementById('previewImg').src = img.src;
-        document.getElementById('previewBox').classList.add('show');
-        runOcr(img);
-      } else {
-        runBatchOcr(files);
-      }
+    const dropZone = document.getElementById('dropZone');
+    document.getElementById('fileInput').addEventListener('change', (e) => processFiles(e.target.files));
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      processFiles(e.dataTransfer.files);
+    });
+    // Support Ctrl+V image paste anywhere on page
+    document.addEventListener('paste', (e) => {
+      const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
+      if (files.length > 0) processFiles(files);
     });
 
-    document.getElementById('addForm').addEventListener('submit', (e) => {
+    // Manual add form
+    document.getElementById('manualForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const code = document.getElementById('fCode').value.trim().toUpperCase();
+      const input = document.getElementById('fManualCode');
       const source = document.getElementById('fSource').value.trim();
-      if (!code) return;
-
-      if (items.some(i => i.code === code)) {
-        toast(`รหัส ${code} มีอยู่ในลิสต์แล้ว!`);
+      const res = addCodeToList(input.value, source);
+      if (res.status === 'dup') {
+        alert(`⚠️ เลขซ้ำ! ${res.existing.code} เคยลงไปแล้ว${res.existing.source ? `\nมาจาก: ${res.existing.source}` : ''}${res.existing.rejected ? '\nสถานะ: ไม่อนุมัติ' : ''}`);
         return;
       }
-
-      items.push({ code, source });
-      if (source && !sources.includes(source)) {
-        sources.unshift(source);
-        if (sources.length > 20) sources.pop();
+      if (res.status === 'added') {
+        input.value = '';
+        renderSources();
+        renderItems();
+        toast(`เพิ่ม ${res.code} แล้ว`);
       }
-      saveState();
-      renderSources();
-      renderItems();
-
-      document.getElementById('fCode').value = '';
-      document.getElementById('fileInput').value = '';
-      document.getElementById('previewBox').classList.remove('show');
-      document.getElementById('ocrBar').className = 'ocr-bar';
-      toast(`เพิ่ม ${code} แล้ว`);
     });
 
+    document.getElementById('tabNormal').addEventListener('click', () => { currentTab = 'normal'; renderItems(); });
+    document.getElementById('tabRejected').addEventListener('click', () => { currentTab = 'rejected'; renderItems(); });
+
     document.getElementById('btnClearAll').addEventListener('click', () => {
-      if (items.length === 0) return;
-      if (!confirm('ล้างรายการทั้งหมดในหน้านี้ใช่หรือไม่?')) return;
-      items = [];
+      const target = currentTab === 'normal' ? items.filter(i => !i.rejected) : items.filter(i => i.rejected);
+      if (target.length === 0) return;
+      if (!confirm(`ล้างรายการในแท็บ "${currentTab === 'normal' ? 'รายการปกติ' : 'ไม่อนุมัติ'}" ทั้งหมด (${target.length} รายการ) ใช่หรือไม่?`)) return;
+      items = currentTab === 'normal' ? items.filter(i => i.rejected) : items.filter(i => !i.rejected);
       saveState();
       renderItems();
-      toast('ล้างรายการทั้งหมดแล้ว');
+      toast('ล้างรายการในแท็บนี้แล้ว');
     });
 
     document.getElementById('btnCopyCodes').addEventListener('click', () => {
-      const text = items.map(i => i.code).join('\n');
-      copyText(text, `คัดลอก ${items.length} รหัสแล้ว`);
+      const list = currentTab === 'normal' ? items.filter(i => !i.rejected) : items.filter(i => i.rejected);
+      copyText(list.map(i => i.code).join('\n'), `คัดลอก ${list.length} รหัสแล้ว`);
     });
 
     document.getElementById('btnCopyWithNote').addEventListener('click', () => {
-      const text = items.map((i, idx) => `${idx + 1}. ${i.code}${i.source ? ` (${i.source})` : ''}`).join('\n');
+      const list = currentTab === 'normal' ? items.filter(i => !i.rejected) : items.filter(i => i.rejected);
+      const text = list.map((i, idx) =>
+        `${idx + 1}. ${i.code}${i.source ? ` (${i.source})` : ''}${i.rejected && i.rejectReason ? ` — [ไม่อนุมัติ: ${i.rejectReason}]` : ''}`
+      ).join('\n');
       copyText(text, 'คัดลอกรหัสพร้อมหมายเหตุแล้ว');
     });
 
