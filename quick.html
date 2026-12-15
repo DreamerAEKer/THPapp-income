@@ -67,7 +67,6 @@
     .ocr-bar.show { display: flex; }
     .ocr-bar.ok { background: #dcfce7; color: #166534; }
     .ocr-bar.warn { background: #fef3c7; color: #92400e; }
-    .ocr-bar.danger { background: #fef2f2; color: #991b1b; border: 1.5px solid #fca5a5; }
     .spinner {
       width: 16px; height: 16px; border: 2.5px solid rgba(27,42,107,0.25);
       border-top-color: var(--navy); border-radius: 50%; animation: spin 0.8s linear infinite;
@@ -264,46 +263,30 @@
       return fb ? `THP-${fb[1]}` : '';
     }
 
-    function isThailandPostAppText(text) {
-      return /POST\s*Family|POST\s*Point|Family\s*No|THP[\s\-–_]*5\d{6,}|(RED|BLUE|SILVER|GOLD|PLATINUM)\s*BOX|e-KYC/i.test(text || '');
-    }
-
     async function runOcr(img) {
       const bar = document.getElementById('ocrBar');
       const spin = document.getElementById('ocrSpin');
       const msg = document.getElementById('ocrMsg');
       bar.className = 'ocr-bar show';
       spin.style.display = 'block';
-      msg.textContent = 'กำลังตรวจสอบภาพและอ่านรหัส...';
+      msg.textContent = 'กำลังอ่านรหัสจากภาพ...';
 
       try {
         const r1 = await Tesseract.recognize(makeCanvas(img, false), 'eng');
-        let combinedText = r1.data.text || '';
-        let code = extractCode(combinedText);
-        if (!code || !isThailandPostAppText(combinedText)) {
+        let code = extractCode(r1.data.text || '');
+        if (!code) {
           msg.textContent = 'กำลังอ่านตัวอักษรบนบัตรแดง...';
           const r2 = await Tesseract.recognize(makeCanvas(img, true), 'eng');
-          combinedText += '\n' + (r2.data.text || '');
-          if (!code) code = extractCode(r2.data.text || '');
+          code = extractCode(r2.data.text || '');
         }
         spin.style.display = 'none';
-        const looksGenuine = isThailandPostAppText(combinedText);
-
-        if (!looksGenuine && !code) {
-          bar.className = 'ocr-bar show danger';
-          msg.textContent = '⚠️ ภาพนี้อาจไม่ได้มาจากแอป Thailand Post / POST Family กรุณาตรวจสอบภาพอีกครั้ง!';
-          toast('⚠️ ไม่พบรูปแบบหน้าจอแอป Thailand Post');
-        } else if (!looksGenuine && code) {
-          document.getElementById('fCode').value = code;
-          bar.className = 'ocr-bar show warn';
-          msg.textContent = `⚠️ พบรหัส ${code} แต่ไม่พบข้อความยืนยันหน้าจอแอป Thailand Post กรุณาตรวจสอบภาพ`;
-        } else if (code) {
+        if (code) {
           document.getElementById('fCode').value = code;
           bar.className = 'ocr-bar show ok';
-          msg.textContent = `✅ ยืนยันหน้าจอ POST Family • พบรหัส: ${code}`;
+          msg.textContent = `พบรหัส: ${code}`;
         } else {
           bar.className = 'ocr-bar show warn';
-          msg.textContent = 'พบหน้าจอ POST Family แต่อ่านรหัสไม่ชัด กรุณาพิมพ์กรอกเอง';
+          msg.textContent = 'อ่านรหัสไม่ชัด กรุณาพิมพ์กรอกเองในช่องด้านล่าง';
         }
       } catch {
         spin.style.display = 'none';
