@@ -1087,6 +1087,34 @@
     </div>
   </div>
 
+  <!-- Edit Record Modal (Note Presets, Transfer Staff, Delete) -->
+  <div class="modal" id="editRecModal" style="z-index: 120;">
+    <div class="modal-content" style="max-width: 440px;">
+      <button class="modal-close" id="editRecModalClose">&times;</button>
+      <div id="editRecTitle" style="font-weight:800; color:var(--navy); font-size:16px; margin-bottom:12px; padding-right:36px;">จัดการรายการ</div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:6px;">📝 หมายเหตุ (แตะเลือกได้เลย)</div>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="btnPreset1" style="justify-content:flex-start; text-align:left; color:#b91c1c; border-color:#fca5a5; background:#fef2f2;">1. ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnPreset2" style="justify-content:flex-start; text-align:left; color:#b91c1c; border-color:#fca5a5; background:#fef2f2;">2. เข้าสู่ระบบก่อน 14/12/2026</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnPresetClear" style="justify-content:flex-start; text-align:left;">✓ ล้างหมายเหตุ (ปกติ)</button>
+        </div>
+        <input class="input" id="editRecNoteInput" type="text" placeholder="หรือพิมพ์หมายเหตุเอง..." />
+      </div>
+
+      <div style="margin-bottom:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:6px;">🔄 ย้ายข้อมูลให้ พนง. อีกคน</div>
+        <select id="editRecStaffSelect" class="input"></select>
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-primary" id="btnSaveEditRec" style="flex:1;">บันทึกการแก้ไข</button>
+        <button type="button" class="btn btn-outline" id="btnDeleteEditRec" style="color:var(--red); border-color:#fca5a5;">🗑 ลบ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Department ลธ. Report Modal (LINE Card + Text) -->
   <div class="modal" id="reportModal">
     <div class="modal-content" style="max-width: 560px;">
@@ -2337,21 +2365,32 @@
       document.getElementById('reportModal').classList.add('show');
     }
 
-    async function editRecordNote(recId, refreshModalMode = null, refreshModalDate = null) {
+    let editingRecId = null;
+    let editingRefreshMode = null;
+    let editingRefreshDate = null;
+
+    function editRecordNote(recId, refreshModalMode = null, refreshModalDate = null) {
       const rec = records.find(r => r.id === recId);
       if (!rec) return;
-      const preset = rec.note || 'ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App';
-      const val = prompt(
-        `หมายเหตุสำหรับ ${rec.memberNo} (${rec.fullName})\n(พิมพ์หมายเหตุ เช่น เข้าสู่ระบบก่อน 04/12/2026 หรือลบข้อความให้ว่างเพื่อเอาหมายเหตุออก):`,
-        preset
-      );
-      if (val === null) return;
-      rec.note = val.trim();
-      await dbPut('records', rec);
-      await cloudPutRecord(rec);
-      renderSummary();
-      if (refreshModalMode) openStatModal(refreshModalMode, refreshModalDate);
-      showToast(rec.note ? 'บันทึกหมายเหตุแล้ว' : 'ลบหมายเหตุแล้ว');
+      editingRecId = recId;
+      editingRefreshMode = refreshModalMode;
+      editingRefreshDate = refreshModalDate;
+
+      document.getElementById('editRecTitle').textContent = `จัดการ: ${rec.memberNo} (${rec.fullName})`;
+      document.getElementById('editRecNoteInput').value = rec.note || '';
+
+      const sel = document.getElementById('editRecStaffSelect');
+      sel.innerHTML = '';
+      const allStaff = Array.from(new Set([...staffList, rec.staffName]));
+      allStaff.forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      });
+      sel.value = rec.staffName;
+
+      document.getElementById('editRecModal').classList.add('show');
     }
 
     function openImageModal(rec) {
@@ -2672,6 +2711,48 @@
       });
       document.getElementById('statModal').addEventListener('click', (e) => {
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
+      });
+
+      // Edit Record Modal Events
+      document.getElementById('editRecModalClose').addEventListener('click', () => {
+        document.getElementById('editRecModal').classList.remove('show');
+      });
+      document.getElementById('editRecModal').addEventListener('click', (e) => {
+        if (e.target.id === 'editRecModal') e.currentTarget.classList.remove('show');
+      });
+      document.getElementById('btnPreset1').addEventListener('click', () => {
+        document.getElementById('editRecNoteInput').value = 'ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App';
+      });
+      document.getElementById('btnPreset2').addEventListener('click', () => {
+        document.getElementById('editRecNoteInput').value = 'เข้าสู่ระบบก่อน 14/12/2026';
+      });
+      document.getElementById('btnPresetClear').addEventListener('click', () => {
+        document.getElementById('editRecNoteInput').value = '';
+      });
+      document.getElementById('btnSaveEditRec').addEventListener('click', async () => {
+        const rec = records.find(r => r.id === editingRecId);
+        if (!rec) return;
+        rec.note = document.getElementById('editRecNoteInput').value.trim();
+        rec.staffName = document.getElementById('editRecStaffSelect').value;
+        await dbPut('records', rec);
+        await cloudPutRecord(rec);
+        document.getElementById('editRecModal').classList.remove('show');
+        renderSummary();
+        if (editingRefreshMode) openStatModal(editingRefreshMode, editingRefreshDate);
+        showToast('บันทึกการแก้ไขเรียบร้อย');
+      });
+      document.getElementById('btnDeleteEditRec').addEventListener('click', async () => {
+        const rec = records.find(r => r.id === editingRecId);
+        if (!rec) return;
+        if (!confirm(`ยืนยันการลบรายการ ${rec.memberNo} (${rec.fullName}) ใช่หรือไม่?`)) return;
+        await addDeleteLog({ type: 'record', record: rec });
+        await dbDelete('records', rec.id);
+        await cloudDeleteRecord(rec.id);
+        records = records.filter(r => r.id !== rec.id);
+        document.getElementById('editRecModal').classList.remove('show');
+        renderSummary();
+        if (editingRefreshMode) openStatModal(editingRefreshMode, editingRefreshDate);
+        showToast('ลบรายการแล้ว (เก็บประวัติการลบไว้ให้)');
       });
 
       // Dept ลธ. Report Modal (default to รายละเอียดวันนี้)
