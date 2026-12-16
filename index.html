@@ -657,6 +657,11 @@
       font-size: 12px;
       font-weight: 700;
     }
+    .rec-note.recoverable {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #166534;
+    }
     .note-btn {
       background: #fff;
       border: 1px solid var(--border);
@@ -1112,7 +1117,7 @@
       <div style="margin-bottom:14px;">
         <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:6px;">📝 หมายเหตุ (แตะเลือกได้เลย)</div>
         <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
-          <button type="button" class="btn btn-outline btn-sm" id="btnPreset1" style="justify-content:flex-start; text-align:left; color:#b91c1c; border-color:#fca5a5; background:#fef2f2;">1. ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnPreset1" style="justify-content:flex-start; text-align:left; color:#166534; border-color:#86efac; background:#f0fdf4;">1. ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App (ตามได้)</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnPreset2" style="justify-content:flex-start; text-align:left; color:#b91c1c; border-color:#fca5a5; background:#fef2f2;">2. เข้าสู่ระบบก่อน 14/12/2026</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnPresetClear" style="justify-content:flex-start; text-align:left;">✓ ล้างหมายเหตุ (ปกติ)</button>
         </div>
@@ -1781,6 +1786,12 @@
       return !(r && r.note && String(r.note).trim() !== '');
     }
 
+    function renderNoteBadge(note) {
+      if (!note) return '';
+      const isRecoverable = /ไม่มีข้อมูลผู้ใช้บน\s*Thailand\s*Post\s*App/i.test(note);
+      return `<div class="rec-note ${isRecoverable ? 'recoverable' : ''}">${isRecoverable ? '🟢' : '⚠️'} ${escapeHtml(note)}</div>`;
+    }
+
     function renderNotesTab() {
       const noted = records
         .filter(r => !isValidRecord(r))
@@ -1825,7 +1836,7 @@
                 <span style="display:inline-block; background:var(--navy-soft); color:var(--navy); font-weight:800; font-size:12.5px; padding:3px 9px; border-radius:8px; border:1px solid #c7d2fe;">👤 พนง.: ${escapeHtml(formatStaffDisplayName(r.staffName))}</span>
                 <button type="button" class="note-btn" data-note-edit="${r.id}">📝 จัดการ</button>
               </div>
-              <div class="rec-note">⚠️ ${escapeHtml(r.note)}</div>
+              ${renderNoteBadge(r.note)}
             </div>
           </div>
         `).join('');
@@ -1933,7 +1944,7 @@
                   <div class="r-no">1. ${escapeHtml(r.memberNo)}</div>
                   <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span></div>
                   <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
-                  ${r.note ? `<div class="rec-note">⚠️ ${escapeHtml(r.note)}</div>` : ''}
+                  ${renderNoteBadge(r.note)}
                 </div>
                 <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
                   <button class="note-btn" data-note="${r.id}" title="เพิ่ม/แก้ไขหมายเหตุ">📝 หมายเหตุ</button>
@@ -2523,7 +2534,7 @@
                   <span style="display:inline-block; background:var(--navy-soft); color:var(--navy); font-weight:800; font-size:12.5px; padding:3px 9px; border-radius:8px; border:1px solid #c7d2fe;">👤 พนง.: ${escapeHtml(formatStaffDisplayName(r.staffName))}</span>
                   <button type="button" class="note-btn" data-modal-note="${r.id}">📝 หมายเหตุ</button>
                 </div>
-                ${r.note ? `<div class="rec-note">⚠️ ${escapeHtml(r.note)}</div>` : ''}
+                ${renderNoteBadge(r.note)}
               </div>
             </div>
           `).join('');
@@ -2586,7 +2597,7 @@
                   <span style="display:inline-block; background:var(--navy-soft); color:var(--navy); font-weight:800; font-size:12.5px; padding:3px 9px; border-radius:8px; border:1px solid #c7d2fe;">👤 พนง.: ${escapeHtml(formatStaffDisplayName(r.staffName))}</span>
                   <button type="button" class="note-btn" data-modal-note="${r.id}">📝 หมายเหตุ</button>
                 </div>
-                ${r.note ? `<div class="rec-note">⚠️ ${escapeHtml(r.note)}</div>` : ''}
+                ${renderNoteBadge(r.note)}
               </div>
             </div>
           `).join('');
