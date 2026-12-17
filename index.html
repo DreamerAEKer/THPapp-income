@@ -1118,7 +1118,7 @@
         <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:6px;">📝 หมายเหตุ (แตะเลือกได้เลย)</div>
         <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
           <button type="button" class="btn btn-outline btn-sm" id="btnPreset1" style="justify-content:flex-start; text-align:left; color:#166534; border-color:#86efac; background:#f0fdf4;">1. ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App (ตามได้)</button>
-          <button type="button" class="btn btn-outline btn-sm" id="btnPreset2" style="justify-content:flex-start; text-align:left; color:#b91c1c; border-color:#fca5a5; background:#fef2f2;">2. เข้าสู่ระบบก่อน 14/12/2026</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnPreset2" style="justify-content:flex-start; text-align:left; color:#b91c1c; border-color:#fca5a5; background:#fef2f2;">2. เข้าสู่ระบบก่อน วันที่ 04/12/2026</button>
           <button type="button" class="btn btn-outline btn-sm" id="btnPresetClear" style="justify-content:flex-start; text-align:left;">✓ ล้างหมายเหตุ (ปกติ)</button>
         </div>
         <input class="input" id="editRecNoteInput" type="text" placeholder="หรือพิมพ์หมายเหตุเอง..." />
@@ -2691,6 +2691,7 @@
 
     function checkDuplicateMemberNo() {
       const val = document.getElementById('fMemberNo').value;
+      const norm = normalizeMemberNo(val);
       const dup = findDuplicateRecord(val);
       const alertEl = document.getElementById('dupAlert');
       if (dup) {
@@ -2699,6 +2700,12 @@
           • <strong>ชื่อ-นามสกุล:</strong> ${escapeHtml(dup.fullName)}<br/>
           • <strong>ลงไว้ใน พนง.:</strong> ${escapeHtml(dup.staffName)}<br/>
           • <strong>วันที่บันทึก:</strong> ${formatThaiDate(dup.date)}
+        `;
+        alertEl.classList.add('show');
+      } else if (norm && !/^THP-\d{8}$/.test(norm)) {
+        const digits = (norm.match(/\d/g) || []).length;
+        alertEl.innerHTML = `
+          <strong>⚠️ รหัส POST Family ไม่ครบ 8 หลัก!</strong> (ตอนนี้มีตัวเลข ${digits} หลัก — รูปแบบที่ถูกต้องคือ <code>THP-XXXXXXXX</code>)
         `;
         alertEl.classList.add('show');
       } else {
@@ -2770,6 +2777,11 @@
           );
           return;
         }
+        if (!/^THP-\d{8}$/.test(normalizeMemberNo(memberNo))) {
+          if (!confirm(`⚠️ รหัส "${memberNo}" ไม่ตรงรูปแบบมาตรฐาน (THP- ตามด้วยตัวเลข 8 หลัก)\nต้องการบันทึกต่อหรือไม่?`)) {
+            return;
+          }
+        }
 
         const rec = {
           id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -2831,7 +2843,7 @@
         document.getElementById('editRecNoteInput').value = 'ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App';
       });
       document.getElementById('btnPreset2').addEventListener('click', () => {
-        document.getElementById('editRecNoteInput').value = 'เข้าสู่ระบบก่อน 14/12/2026';
+        document.getElementById('editRecNoteInput').value = 'เข้าสู่ระบบก่อน วันที่ 04/12/2026';
       });
       document.getElementById('btnPresetClear').addEventListener('click', () => {
         document.getElementById('editRecNoteInput').value = '';
