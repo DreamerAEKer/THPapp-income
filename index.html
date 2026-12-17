@@ -1114,7 +1114,17 @@
       <button class="modal-close" id="editRecModalClose">&times;</button>
       <div id="editRecTitle" style="font-weight:800; color:var(--navy); font-size:16px; margin-bottom:12px; padding-right:36px;">จัดการรายการ</div>
 
-      <div style="margin-bottom:14px;">
+      <div style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <label style="font-size:13px; font-weight:800; color:var(--text);">1. หมายเลขสมาชิก (8 หลัก)</label>
+          <a href="https://postmember.thailandpost.com/PFM_WEB/CL_MainController?page=member" target="_blank" rel="noopener" id="btnOpenPostMember" style="font-size:12px; font-weight:800; color:var(--navy); text-decoration:none;">🔎 เช็กชื่อในระบบ ปณท. ↗</a>
+        </div>
+        <input class="input" id="editRecMemberNoInput" type="text" placeholder="THP-XXXXXXXX" style="margin-bottom:8px;" />
+        <label style="display:block; font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px;">3. ชื่อ-นามสกุล</label>
+        <input class="input" id="editRecFullNameInput" type="text" placeholder="ชื่อ-นามสกุล" />
+      </div>
+
+      <div style="margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border);">
         <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:6px;">📝 หมายเหตุ (แตะเลือกได้เลย)</div>
         <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
           <button type="button" class="btn btn-outline btn-sm" id="btnPreset1" style="justify-content:flex-start; text-align:left; color:#166534; border-color:#86efac; background:#f0fdf4;">1. ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App (ตามได้)</button>
@@ -2483,7 +2493,9 @@
       editingRefreshMode = refreshModalMode;
       editingRefreshDate = refreshModalDate;
 
-      document.getElementById('editRecTitle').textContent = `จัดการ: ${rec.memberNo} (${rec.fullName})`;
+      document.getElementById('editRecTitle').textContent = `จัดการ: ${rec.memberNo}`;
+      document.getElementById('editRecMemberNoInput').value = rec.memberNo || '';
+      document.getElementById('editRecFullNameInput').value = rec.fullName || '';
       document.getElementById('editRecNoteInput').value = rec.note || '';
 
       const sel = document.getElementById('editRecStaffSelect');
@@ -2839,6 +2851,11 @@
       document.getElementById('editRecModal').addEventListener('click', (e) => {
         if (e.target.id === 'editRecModal') e.currentTarget.classList.remove('show');
       });
+      document.getElementById('btnOpenPostMember').addEventListener('click', () => {
+        const code = document.getElementById('editRecMemberNoInput').value.trim();
+        if (code && navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+        showToast(`คัดลอก ${code} แล้ว วางค้นหาในเว็บ ปณท. ได้เลย`);
+      });
       document.getElementById('btnPreset1').addEventListener('click', () => {
         document.getElementById('editRecNoteInput').value = 'ไม่อนุมัติ: ไม่มีข้อมูลผู้ใช้บน Thailand Post App';
       });
@@ -2851,6 +2868,13 @@
       document.getElementById('btnSaveEditRec').addEventListener('click', async () => {
         const rec = records.find(r => r.id === editingRecId);
         if (!rec) return;
+        const newNo = document.getElementById('editRecMemberNoInput').value.trim().toUpperCase();
+        const newName = document.getElementById('editRecFullNameInput').value.trim();
+        if (newNo && !/^THP-\d{8}$/.test(normalizeMemberNo(newNo))) {
+          if (!confirm(`⚠️ รหัส "${newNo}" ไม่ครบ 8 หลัก (THP-XXXXXXXX)\nต้องการบันทึกต่อหรือไม่?`)) return;
+        }
+        if (newNo) rec.memberNo = newNo;
+        if (newName) rec.fullName = newName;
         rec.note = document.getElementById('editRecNoteInput').value.trim();
         rec.staffName = document.getElementById('editRecStaffSelect').value;
         await dbPut('records', rec);
