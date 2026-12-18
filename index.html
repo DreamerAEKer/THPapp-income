@@ -1083,8 +1083,9 @@
       <div class="card">
         <h2 class="card-title" style="flex-wrap:wrap;">
           <span>📥 รอจัดสรร (เฉพาะรายการใหม่)</span>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn btn-secondary btn-sm" id="btnCleanPendingDups">🧹 ล้างตัวซ้ำทั้งหมด</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyPendingCodes">📋 คัดลอกรหัส THP</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnCleanPendingDups">🧹 ล้างตัวซ้ำ</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnClearPending">ล้างคิว</button>
           </div>
         </h2>
@@ -3061,6 +3062,27 @@
         e.preventDefault();
         pDrop.classList.remove('dragover');
         importFilesToPending(e.dataTransfer.files);
+      });
+      document.getElementById('btnCopyPendingCodes').addEventListener('click', async () => {
+        const codes = Array.from(new Set(
+          pendingCards.map(p => normalizeMemberNo(p.memberNo)).filter(Boolean)
+        ));
+        if (codes.length === 0) {
+          showToast('ยังไม่มีรหัส THP ในคิวรอจัดสรร');
+          return;
+        }
+        const text = codes.join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(`คัดลอก ${codes.length} รหัสจากคิวรอจัดสรรแล้ว`);
       });
       document.getElementById('btnCleanPendingDups').addEventListener('click', () => {
         const before = pendingCards.length;
