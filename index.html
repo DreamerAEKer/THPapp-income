@@ -1326,6 +1326,25 @@
       }
     }
 
+    async function cloudSavePendingSummary(list) {
+      if (!fsDb) return;
+      try {
+        const slim = (list || []).map(p => ({
+          id: p.id || '',
+          memberNo: normalizeMemberNo(p.memberNo),
+          fullName: p.fullName || '',
+          staffName: p.staffName || '',
+          date: p.date || ''
+        })).filter(p => p.memberNo);
+        await fsDb.collection(COL_META).doc('pending').set({
+          items: slim,
+          updatedAt: new Date().toISOString()
+        });
+      } catch (e) {
+        console.error('cloudSavePendingSummary error:', e);
+      }
+    }
+
     async function cloudSaveStaffList(list) {
       if (!fsDb) return;
       try {
@@ -1493,6 +1512,7 @@
       } catch (e) {
         console.warn('Pending cards localStorage full:', e);
       }
+      cloudSavePendingSummary(pendingCards);
     }
     let currentImageDataUrl = '';
     const expandedStaff = new Set(); // เริ่มต้นซ่อนทั้งหมด
@@ -3458,6 +3478,7 @@
       // Connect Firebase & start real-time cloud sync
       if (initFirebase()) {
         startCloudListeners();
+        cloudSavePendingSummary(pendingCards);
       }
     })();
   </script>
