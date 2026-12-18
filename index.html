@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>POST Family Tracker — 10501 ปณ.กลาง</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1166,12 +1166,19 @@
     </button>
   </nav>
 
-  <!-- Image Lightbox Modal -->
+  <!-- Image Lightbox Modal (with Zoom Controls) -->
   <div class="modal" id="imgModal">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 680px;">
       <button class="modal-close" id="modalClose">&times;</button>
-      <div id="modalCaption" style="font-weight:800; color:var(--navy); margin-bottom:10px; padding-right:36px; font-size:15px;"></div>
-      <img id="modalImg" alt="รูปภาพแนบ" />
+      <div id="modalCaption" style="font-weight:800; color:var(--navy); margin-bottom:8px; padding-right:36px; font-size:14px;"></div>
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <button type="button" class="btn btn-outline btn-sm" id="btnZoomOut">➖ ย่อ</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnZoomReset">100%</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnZoomIn">➕ ขยาย</button>
+      </div>
+      <div style="overflow:auto; max-height:70vh; border-radius:10px; border:1px solid var(--border); background:#0f172a;">
+        <img id="modalImg" alt="รูปภาพแนบ" style="width:100%; transform-origin:top left; transition:width 0.15s;" />
+      </div>
     </div>
   </div>
 
@@ -2808,10 +2815,20 @@
       document.getElementById('editRecModal').classList.add('show');
     }
 
+    let currentZoom = 100;
+    function applyModalZoom(pct) {
+      currentZoom = Math.max(100, Math.min(350, pct));
+      const img = document.getElementById('modalImg');
+      if (img) img.style.width = `${currentZoom}%`;
+      const btn = document.getElementById('btnZoomReset');
+      if (btn) btn.textContent = `${currentZoom}%`;
+    }
+
     function openImageModal(rec) {
       document.getElementById('modalCaption').textContent =
         `1. ${rec.memberNo} | 2. ${rec.tier} | 3. ${rec.fullName} (${rec.staffName} • ${formatThaiDate(rec.date)})`;
       document.getElementById('modalImg').src = rec.imageDataUrl;
+      applyModalZoom(100);
       document.getElementById('imgModal').classList.add('show');
     }
 
@@ -3157,7 +3174,10 @@
       // Add Staff (Long-press + confirm)
       attachLongPress(document.getElementById('btnHoldAddStaff'), addStaffWithConfirm);
 
-      // Modal Close
+      // Modal Close & Zoom
+      document.getElementById('btnZoomIn').addEventListener('click', () => applyModalZoom(currentZoom + 50));
+      document.getElementById('btnZoomOut').addEventListener('click', () => applyModalZoom(currentZoom - 50));
+      document.getElementById('btnZoomReset').addEventListener('click', () => applyModalZoom(100));
       document.getElementById('modalClose').addEventListener('click', () => {
         document.getElementById('imgModal').classList.remove('show');
       });
