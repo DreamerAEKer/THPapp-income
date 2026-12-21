@@ -1237,10 +1237,21 @@
       <div style="font-weight:800; color:var(--navy); font-size:17px; margin-bottom:10px; padding-right:36px;">
         📋 รายงาน แผนก ลธ. (ส่ง LINE)
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px;">
-        <button type="button" class="btn btn-secondary btn-sm" id="btnReportAll" style="padding:8px 4px; font-size:12.5px;">รายละเอียด</button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:10px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnReportAll" style="padding:8px 4px; font-size:12.5px;">รายละเอียดวันนี้</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnReportPhoto" style="padding:8px 4px; font-size:12.5px;">พร้อมรูป (แผนก)</button>
         <button type="button" class="btn btn-outline btn-sm" id="btnReportDay" style="padding:8px 4px; font-size:12.5px;">สรุป 1–13</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnReportMatrix" style="padding:8px 4px; font-size:12.5px;">📊 สรุปรวมทุกวัน</button>
+      </div>
+      <div id="matrixStaffFilterBox" style="display:none; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+          <strong style="font-size:12.5px; color:var(--navy);">เลือก พนง. ที่ต้องการแสดง:</strong>
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnMatrixOnlyActive" style="padding:3px 8px; font-size:11.5px;">เฉพาะคนมียอด</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnMatrixSelectAll" style="padding:3px 8px; font-size:11.5px;">ทั้งหมด</button>
+          </div>
+        </div>
+        <div id="matrixStaffCheckboxes" style="display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow-y:auto;"></div>
       </div>
       <div style="margin-bottom:10px; border:1.5px solid var(--border); border-radius:12px; overflow:hidden; background:#f8fafc;">
         <img id="reportCardPreview" alt="การ์ดรายงาน แผนก ลธ." style="width:100%; display:block;" />
@@ -2362,6 +2373,41 @@
 
     let currentReportMode = 'day';
     let currentReportCanvas = null;
+    const matrixSelectedStaff = new Set();
+    let matrixFilterInitialized = false;
+
+    function initMatrixStaffSelection(onlyActive = true) {
+      matrixSelectedStaff.clear();
+      const validRecords = records.filter(isValidRecord);
+      const allNames = Array.from(new Set([...staffList, ...validRecords.map(r => r.staffName)]));
+      allNames.forEach(name => {
+        const cnt = validRecords.filter(r => r.staffName === name).length;
+        if (!onlyActive || cnt > 0) matrixSelectedStaff.add(name);
+      });
+      if (matrixSelectedStaff.size === 0) allNames.forEach(n => matrixSelectedStaff.add(n));
+      matrixFilterInitialized = true;
+    }
+
+    function renderMatrixStaffCheckboxes() {
+      const box = document.getElementById('matrixStaffCheckboxes');
+      if (!box) return;
+      const validRecords = records.filter(isValidRecord);
+      const allNames = Array.from(new Set([...staffList, ...validRecords.map(r => r.staffName)]));
+      box.innerHTML = '';
+      allNames.forEach(rawName => {
+        const cnt = validRecords.filter(r => r.staffName === rawName).length;
+        const lbl = document.createElement('label');
+        lbl.style.cssText = 'display:inline-flex; align-items:center; gap:4px; background:#fff; border:1px solid var(--border); border-radius:999px; padding:3px 9px; font-size:12px; font-weight:700; cursor:pointer;';
+        const checked = matrixSelectedStaff.has(rawName) ? 'checked' : '';
+        lbl.innerHTML = `<input type="checkbox" ${checked} /><span>${escapeHtml(formatStaffDisplayName(rawName))} (${cnt})</span>`;
+        lbl.querySelector('input').addEventListener('change', (e) => {
+          if (e.target.checked) matrixSelectedStaff.add(rawName);
+          else matrixSelectedStaff.delete(rawName);
+          renderDeptReportCard('matrix');
+        });
+        box.appendChild(lbl);
+      });
+    }
 
     function buildDeptReportText(mode) {
       const selectedDate = document.getElementById('filterDate').value || getTodayStr();
@@ -2451,6 +2497,150 @@
       const pad = 28;
       const headerH = 148;
       const dpr = 2;
+
+      if (mode === 'matrix') {
+        // ===== โหมด 4: ตารางสรุปรวมทุกวัน (เลือกติ๊กแสดงรายคนได้) =====
+        const dates = Array.from(new Set(validRecords.map(r => r.date).filter(Boolean))).sort();
+        const shownStaff = allNames.filter(n => matrixSelectedStaff.has(n));
+        const nameColW = 240;
+        const totalColW = 74;
+        const dateColW = dates.length > 0 ? Math.max(54, Math.floor((W - pad * 2 - nameColW - totalColW) / dates.length)) : 80;
+        const tableW = Math.max(W - pad * 2, nameColW + dates.length * dateColW + totalColW);
+        const canvasW = tableW + pad * 2;
+        const rowH = 38;
+        const tableH = 44 + Math.max(1, shownStaff.length) * rowH + 42;
+        const H = headerH + 20 + tableH + 24;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW * dpr;
+        canvas.height = H * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#f4f6fa';
+        ctx.fillRect(0, 0, canvasW, H);
+
+        // Header
+        const grad = ctx.createLinearGradient(0, 0, canvasW, headerH);
+        grad.addColorStop(0, '#ed1c24');
+        grad.addColorStop(0.65, '#c81018');
+        grad.addColorStop(1, '#1b2a6b');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvasW, headerH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 30px Sarabun, sans-serif';
+        ctx.fillText('รายงานสรุปรวมทุกวัน — แผนก ลธ.', pad, 50);
+
+        ctx.font = '600 18px Sarabun, sans-serif';
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 80);
+
+        const rangeLabel = dates.length > 0
+          ? `ข้อมูลวันที่ ${formatThaiDate(dates[0])} – ${formatThaiDate(dates[dates.length - 1])}`
+          : `ณ วันที่ ${formatThaiDate(getTodayStr())}`;
+        ctx.font = '700 17px Sarabun, sans-serif';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(rangeLabel, pad, 112);
+
+        // Right KPI Box
+        const shownTotal = validRecords.filter(r => matrixSelectedStaff.has(r.staffName)).length;
+        drawRoundRect(ctx, canvasW - 210, 26, 182, 96, 16);
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = '700 15px Sarabun, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ยอดรวมทั้งหมด', canvasW - 119, 54);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 34px Sarabun, sans-serif';
+        ctx.fillText(`${shownTotal} คน`, canvasW - 119, 98);
+        ctx.textAlign = 'left';
+
+        // Table Card
+        const ty = headerH + 18;
+        drawRoundRect(ctx, pad, ty, tableW, tableH, 16);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Table Header Bar
+        ctx.fillStyle = '#eef2ff';
+        ctx.fillRect(pad + 1, ty + 1, tableW - 2, 42);
+        ctx.fillStyle = '#1b2a6b';
+        ctx.font = '800 15px Sarabun, sans-serif';
+        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 27);
+
+        ctx.textAlign = 'center';
+        dates.forEach((d, di) => {
+          const shortD = formatThaiDate(d).replace(/\s*\d{4}$/, '');
+          ctx.fillText(shortD, pad + nameColW + di * dateColW + dateColW / 2, ty + 27);
+        });
+        ctx.fillStyle = '#ed1c24';
+        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 27);
+        ctx.textAlign = 'left';
+
+        // Rows
+        let ry = ty + 44;
+        if (shownStaff.length === 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 15px Sarabun, sans-serif';
+          ctx.fillText('กรุณาติ๊กเลือก พนง. ด้านบนอย่างน้อย 1 ท่าน', pad + 16, ry + 24);
+          ry += rowH;
+        } else {
+          shownStaff.forEach((rawName, idx) => {
+            if (idx % 2 === 1) {
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(pad + 1, ry, tableW - 2, rowH);
+            }
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 15px Sarabun, sans-serif';
+            ctx.fillText(`${idx + 1}. ${formatStaffDisplayName(rawName)}`, pad + 14, ry + 24);
+
+            let rowSum = 0;
+            ctx.textAlign = 'center';
+            dates.forEach((d, di) => {
+              const cnt = validRecords.filter(r => r.staffName === rawName && r.date === d).length;
+              rowSum += cnt;
+              ctx.fillStyle = cnt > 0 ? '#1b2a6b' : '#cbd5e1';
+              ctx.font = cnt > 0 ? '800 15px Sarabun, sans-serif' : '600 14px Sarabun, sans-serif';
+              ctx.fillText(cnt > 0 ? String(cnt) : '-', pad + nameColW + di * dateColW + dateColW / 2, ry + 24);
+            });
+            ctx.fillStyle = rowSum > 0 ? '#ed1c24' : '#94a3b8';
+            ctx.font = '800 16px Sarabun, sans-serif';
+            ctx.fillText(String(rowSum), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 24);
+            ctx.textAlign = 'left';
+            ry += rowH;
+          });
+        }
+
+        // Footer Total Row
+        ctx.fillStyle = '#1b2a6b';
+        ctx.fillRect(pad + 1, ry, tableW - 2, 41);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 15px Sarabun, sans-serif';
+        ctx.fillText('รวมทั้งหมด', pad + 14, ry + 26);
+
+        ctx.textAlign = 'center';
+        dates.forEach((d, di) => {
+          const colSum = validRecords.filter(r => matrixSelectedStaff.has(r.staffName) && r.date === d).length;
+          ctx.fillText(String(colSum), pad + nameColW + di * dateColW + dateColW / 2, ry + 26);
+        });
+        ctx.fillStyle = '#fde047';
+        ctx.font = '800 17px Sarabun, sans-serif';
+        ctx.fillText(String(shownTotal), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 26);
+        ctx.textAlign = 'left';
+
+        currentReportCanvas = canvas;
+        document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
+        return;
+      }
 
       if (mode === 'day') {
         // ===== โหมด 1: สรุป พนง. ครบทุกคน (1-13) กระชับ ไม่ซ้ำซ้อน =====
@@ -2800,6 +2990,17 @@
       document.getElementById('btnReportDay').className = mode === 'day' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('btnReportAll').className = mode === 'all' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
       document.getElementById('btnReportPhoto').className = mode === 'photo' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById('btnReportMatrix').className = mode === 'matrix' ? 'btn btn-secondary btn-sm' : 'btn btn-outline btn-sm';
+
+      const filterBox = document.getElementById('matrixStaffFilterBox');
+      if (mode === 'matrix') {
+        if (!matrixFilterInitialized) initMatrixStaffSelection(true);
+        renderMatrixStaffCheckboxes();
+        filterBox.style.display = 'block';
+      } else {
+        filterBox.style.display = 'none';
+      }
+
       document.getElementById('reportText').textContent = buildDeptReportText(mode === 'day' ? 'day' : 'all');
       renderDeptReportCard(mode);
       renderThpWebReportBatches();
@@ -3298,6 +3499,17 @@
       document.getElementById('btnReportDay').addEventListener('click', () => openDeptReport('day'));
       document.getElementById('btnReportAll').addEventListener('click', () => openDeptReport('all'));
       document.getElementById('btnReportPhoto').addEventListener('click', () => openDeptReport('photo'));
+      document.getElementById('btnReportMatrix').addEventListener('click', () => openDeptReport('matrix'));
+      document.getElementById('btnMatrixOnlyActive').addEventListener('click', () => {
+        initMatrixStaffSelection(true);
+        renderMatrixStaffCheckboxes();
+        renderDeptReportCard('matrix');
+      });
+      document.getElementById('btnMatrixSelectAll').addEventListener('click', () => {
+        initMatrixStaffSelection(false);
+        renderMatrixStaffCheckboxes();
+        renderDeptReportCard('matrix');
+      });
       document.getElementById('reportModalClose').addEventListener('click', () => {
         document.getElementById('reportModal').classList.remove('show');
       });
