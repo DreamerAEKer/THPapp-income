@@ -1092,24 +1092,42 @@
       </div>
     </section>
 
-    <!-- Customers Directory Section (Grouped by Date, Tap to Edit Everything + Zoom Photo) -->
+    <!-- Customers & Staff Performance Section -->
     <section class="section" id="sec-customers">
       <div class="card">
-        <h2 class="card-title" style="flex-wrap:wrap;">
-          <span>👥 ข้อมูลลูกค้าทั้งหมด (เรียงตามวัน)</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyFilteredCustomers">📋 คัดลอกรหัส THP (<span id="customersTotalBadge">0</span>)</button>
-        </h2>
-        <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:12px;">
-          <input class="input" id="customerSearchInput" type="text" placeholder="🔍 ค้นหารหัส THP, ชื่อลูกค้า, หรือชื่อ พนง..." />
-          <select id="customerWebFilter" class="input" style="font-weight:700; color:var(--navy);">
-            <option value="all">ตัวกรอง: ทั้งหมด</option>
-            <option value="not_in_web">❌ ยังไม่พบในเว็บ ปณท. (ยังไม่ส่ง)</option>
-            <option value="approved">✅ อนุมัติแล้ว (ในเว็บ ปณท.)</option>
-            <option value="pending_web">⏳ รอ Admin อนุมัติ (ในเว็บ ปณท.)</option>
-            <option value="rejected_or_noted">⚠️ ติดหมายเหตุ / ไม่อนุมัติ</option>
-          </select>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSubTabCust">👥 ข้อมูลลูกค้า (<span id="subCustCount">0</span>)</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnSubTabStaffPerf">🏆 ผลงาน พนง.</button>
         </div>
-        <div id="customersByDateList"></div>
+
+        <div id="subViewCustomers">
+          <h2 class="card-title" style="flex-wrap:wrap;">
+            <span>👥 ข้อมูลลูกค้าทั้งหมด (เรียงตามวัน)</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCopyFilteredCustomers">📋 คัดลอกรหัส THP (<span id="customersTotalBadge">0</span>)</button>
+          </h2>
+          <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:12px;">
+            <input class="input" id="customerSearchInput" type="text" placeholder="🔍 ค้นหารหัส THP, ชื่อลูกค้า, หรือชื่อ พนง..." />
+            <select id="customerWebFilter" class="input" style="font-weight:700; color:var(--navy);">
+              <option value="all">ตัวกรอง: ทั้งหมด</option>
+              <option value="not_in_web">❌ ยังไม่พบในเว็บ ปณท. (ยังไม่ส่ง)</option>
+              <option value="approved">✅ อนุมัติแล้ว (ในเว็บ ปณท.)</option>
+              <option value="pending_web">⏳ รอ Admin อนุมัติ (ในเว็บ ปณท.)</option>
+              <option value="rejected_or_noted">⚠️ ติดหมายเหตุ / ไม่อนุมัติ</option>
+            </select>
+          </div>
+          <div id="customersByDateList"></div>
+        </div>
+
+        <div id="subViewStaffPerf" style="display:none;">
+          <h2 class="card-title" style="flex-wrap:wrap;">
+            <span>🏆 สรุปผลงาน พนง. รายบุคคล</span>
+            <select id="perfSortSelect" class="input" style="width:auto; padding:6px 10px; font-size:13px; font-weight:700;">
+              <option value="desc">ยอดมาก → น้อย</option>
+              <option value="order">เรียงตามลำดับ (1→13)</option>
+            </select>
+          </h2>
+          <div id="staffPerfList"></div>
+        </div>
       </div>
     </section>
 
@@ -2408,8 +2426,10 @@
       const filtered = getFilteredCustomers();
 
       const dEl = document.getElementById('tabCustomersCountDesk');
+      const sEl = document.getElementById('subCustCount');
       const bEl = document.getElementById('customersTotalBadge');
       if (dEl) dEl.textContent = records.length;
+      if (sEl) sEl.textContent = records.length;
       if (bEl) bEl.textContent = `${filtered.length}`;
 
       const listEl = document.getElementById('customersByDateList');
@@ -2492,6 +2512,112 @@
       });
     }
 
+    const openPerfStaff = new Set();
+
+    function renderStaffPerfTab() {
+      const listEl = document.getElementById('staffPerfList');
+      if (!listEl) return;
+      const sortMode = document.getElementById('perfSortSelect')?.value || 'desc';
+      const getOrderNum = (name, idx) => {
+        const m = String(name || '').match(/^(\d+)\./);
+        return m ? Number(m[1]) : 1000 + idx;
+      };
+
+      const allNames = Array.from(new Set([...staffList, ...records.map(r => r.staffName)]));
+      const data = allNames.map((name, idx) => {
+        const allFor = records
+          .filter(r => r.staffName === name)
+          .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+        const validFor = allFor.filter(isValidRecord);
+        const notedFor = allFor.filter(r => !isValidRecord(r));
+        const approvedFor = validFor.filter(r => {
+          const ws = webStatusMap[normalizeMemberNo(r.memberNo)];
+          return ws && ws.state === 'approved';
+        });
+        return {
+          name,
+          orderNum: getOrderNum(name, idx),
+          allFor,
+          validCount: validFor.length,
+          notedCount: notedFor.length,
+          approvedCount: approvedFor.length
+        };
+      });
+
+      if (sortMode === 'desc') {
+        data.sort((a, b) => (b.validCount - a.validCount) || (a.orderNum - b.orderNum));
+      } else {
+        data.sort((a, b) => (a.orderNum - b.orderNum));
+      }
+
+      listEl.innerHTML = '';
+      data.forEach((s, idx) => {
+        const isOpen = openPerfStaff.has(s.name);
+        const card = document.createElement('div');
+        card.className = `staff-card ${isOpen ? 'open' : ''}`;
+        card.style.marginBottom = '10px';
+
+        const itemsHtml = s.allFor.length === 0
+          ? '<div class="empty-state" style="padding:12px;">ยังไม่มีผลงาน</div>'
+          : s.allFor.map(r => {
+              const ws = webStatusMap[normalizeMemberNo(r.memberNo)] || null;
+              const webBadge = ws
+                ? ws.state === 'approved'
+                  ? '<span style="display:inline-block; background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px;">✅ อนุมัติแล้ว</span>'
+                  : ws.state === 'rejected'
+                    ? '<span style="display:inline-block; background:#fef2f2; color:#b91c1c; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px;">❌ ไม่อนุมัติในเว็บ</span>'
+                    : '<span style="display:inline-block; background:#fef9c3; color:#854d0e; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px;">⏳ รอ Admin</span>'
+                : '';
+              return `
+                <div class="record-item" data-perf-rec="${r.id}" style="cursor:pointer;">
+                  ${r.imageDataUrl
+                    ? `<img class="record-thumb" src="${r.imageDataUrl}" alt="รูปแนบ" />`
+                    : `<div class="record-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;background:#f1f5f9;">ไม่มีรูป</div>`
+                  }
+                  <div class="record-meta">
+                    <div class="r-no">1. ${escapeHtml(r.memberNo)}${webBadge}</div>
+                    <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span> • <span style="font-size:12px; color:var(--muted);">📅 ${formatThaiDate(r.date)}</span></div>
+                    <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
+                    ${renderNoteBadge(r.note)}
+                  </div>
+                </div>
+              `;
+            }).join('');
+
+        const numMatch = s.name.trim().match(/^(\d+)\./);
+        const badgeNum = numMatch ? numMatch[1] : String(idx + 1);
+        card.innerHTML = `
+          <div class="staff-header" style="cursor:pointer;" data-perf-toggle>
+            <div class="staff-info">
+              <div class="staff-avatar">${escapeHtml(badgeNum)}</div>
+              <div style="min-width:0;">
+                <div class="staff-name">${escapeHtml(formatStaffDisplayName(s.name))}</div>
+                <div class="staff-sub">
+                  อนุมัติแล้ว: <strong style="color:var(--success);">${s.approvedCount}</strong>
+                  ${s.notedCount > 0 ? ` • หมายเหตุ: <strong style="color:var(--red);">${s.notedCount}</strong>` : ''}
+                </div>
+              </div>
+            </div>
+            <button type="button" class="count-toggle-btn">
+              <span>${s.validCount} คน</span>
+              <span>${isOpen ? '▲' : '▼'}</span>
+            </button>
+          </div>
+          <div class="staff-details">${itemsHtml}</div>
+        `;
+
+        card.querySelector('[data-perf-toggle]').addEventListener('click', () => {
+          if (openPerfStaff.has(s.name)) openPerfStaff.delete(s.name);
+          else openPerfStaff.add(s.name);
+          renderStaffPerfTab();
+        });
+        card.querySelectorAll('[data-perf-rec]').forEach(el => {
+          el.addEventListener('click', () => editRecordNote(el.dataset.perfRec));
+        });
+        listEl.appendChild(card);
+      });
+    }
+
     function renderSummary() {
       const selectedDate = document.getElementById('filterDate').value || getTodayStr();
       const todayStr = getTodayStr();
@@ -2499,6 +2625,7 @@
 
       renderNotesTab();
       renderCustomersTab();
+      renderStaffPerfTab();
       renderPendingCards();
 
       // Stats (ยอดรวมจริง — ไม่นับรายการที่ติดหมายเหตุ)
@@ -3757,6 +3884,22 @@
       document.getElementById('statModal').addEventListener('click', (e) => {
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
       });
+
+      // Sub-tabs inside Customers section (ข้อมูลลูกค้า / ผลงาน พนง.)
+      document.getElementById('btnSubTabCust').addEventListener('click', () => {
+        document.getElementById('btnSubTabCust').className = 'btn btn-secondary btn-sm';
+        document.getElementById('btnSubTabStaffPerf').className = 'btn btn-outline btn-sm';
+        document.getElementById('subViewCustomers').style.display = 'block';
+        document.getElementById('subViewStaffPerf').style.display = 'none';
+      });
+      document.getElementById('btnSubTabStaffPerf').addEventListener('click', () => {
+        document.getElementById('btnSubTabCust').className = 'btn btn-outline btn-sm';
+        document.getElementById('btnSubTabStaffPerf').className = 'btn btn-secondary btn-sm';
+        document.getElementById('subViewCustomers').style.display = 'none';
+        document.getElementById('subViewStaffPerf').style.display = 'block';
+        renderStaffPerfTab();
+      });
+      document.getElementById('perfSortSelect').addEventListener('change', renderStaffPerfTab);
 
       // Customers search, web filter & copy filtered THP codes
       document.getElementById('customerSearchInput').addEventListener('input', renderCustomersTab);
