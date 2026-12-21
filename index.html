@@ -1515,14 +1515,24 @@
         }
       });
 
-      // Real-time pending cards (รอจัดสรร) two-way sync
+      // Real-time pending cards (รอจัดสรร) two-way sync (safe merge on initial load)
+      let pendingInitDone = false;
       fsDb.collection(COL_PENDING).onSnapshot((snap) => {
-        const cloudPending = [];
+        const cloudMap = new Map();
         snap.forEach(doc => {
           const d = doc.data();
-          if (d && d.id) cloudPending.push(d);
+          if (d && d.id) cloudMap.set(d.id, d);
         });
-        pendingCards = cloudPending;
+        if (!pendingInitDone) {
+          pendingInitDone = true;
+          for (const lp of pendingCards) {
+            if (lp && lp.id && !cloudMap.has(lp.id)) {
+              cloudMap.set(lp.id, lp);
+              cloudPutPendingCard(lp);
+            }
+          }
+        }
+        pendingCards = Array.from(cloudMap.values());
         try { localStorage.setItem('pf_pending_cards_v1', JSON.stringify(pendingCards)); } catch {}
         renderPendingCards();
       });
