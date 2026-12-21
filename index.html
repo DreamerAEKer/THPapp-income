@@ -2974,16 +2974,16 @@
       const dpr = 2;
 
       if (mode === 'matrix') {
-        // ===== โหมด 4: ตารางสรุปรวมทุกวัน (เลือกติ๊กแสดงรายคนได้) =====
+        // ===== โหมด 4: ตารางสรุปรวมทุกวัน (ตัวหนังสือใหญ่ อ่านชัดในกลุ่ม LINE) =====
         const dates = Array.from(new Set(validRecords.map(r => r.date).filter(Boolean))).sort();
         const shownStaff = allNames.filter(n => matrixSelectedStaff.has(n));
-        const nameColW = 240;
-        const totalColW = 74;
-        const dateColW = dates.length > 0 ? Math.max(54, Math.floor((W - pad * 2 - nameColW - totalColW) / dates.length)) : 80;
+        const nameColW = 265;
+        const totalColW = 76;
+        const dateColW = dates.length > 0 ? Math.max(58, Math.floor((W - pad * 2 - nameColW - totalColW) / dates.length)) : 80;
         const tableW = Math.max(W - pad * 2, nameColW + dates.length * dateColW + totalColW);
         const canvasW = tableW + pad * 2;
-        const rowH = 38;
-        const tableH = 44 + Math.max(1, shownStaff.length) * rowH + 42;
+        const rowH = 46;
+        const tableH = 48 + Math.max(1, shownStaff.length) * rowH + 48;
         const H = headerH + 20 + tableH + 24;
 
         const canvas = document.createElement('canvas');
@@ -3004,19 +3004,19 @@
         ctx.fillRect(0, 0, canvasW, headerH);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 30px Sarabun, sans-serif';
-        ctx.fillText('รายงานสรุปรวมทุกวัน — แผนก ลธ.', pad, 50);
+        ctx.font = '800 32px Sarabun, sans-serif';
+        ctx.fillText('รายงานสรุปรวมทุกวัน — แผนก ลธ.', pad, 52);
 
-        ctx.font = '600 18px Sarabun, sans-serif';
+        ctx.font = '600 19px Sarabun, sans-serif';
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
-        ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 80);
+        ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 82);
 
         const rangeLabel = dates.length > 0
           ? `ข้อมูลวันที่ ${formatThaiDate(dates[0])} – ${formatThaiDate(dates[dates.length - 1])}`
           : `ณ วันที่ ${formatThaiDate(getTodayStr())}`;
-        ctx.font = '700 17px Sarabun, sans-serif';
+        ctx.font = '700 18px Sarabun, sans-serif';
         ctx.fillStyle = '#fde047';
-        ctx.fillText(rangeLabel, pad, 112);
+        ctx.fillText(rangeLabel, pad, 114);
 
         // Right KPI Box
         const shownTotal = validRecords.filter(r => matrixSelectedStaff.has(r.staffName)).length;
@@ -3028,11 +3028,11 @@
         ctx.stroke();
 
         ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.font = '700 15px Sarabun, sans-serif';
+        ctx.font = '700 16px Sarabun, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('ยอดรวมทั้งหมด', canvasW - 119, 54);
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 34px Sarabun, sans-serif';
+        ctx.font = '800 36px Sarabun, sans-serif';
         ctx.fillText(`${shownTotal} คน`, canvasW - 119, 98);
         ctx.textAlign = 'left';
 
@@ -3047,26 +3047,28 @@
 
         // Table Header Bar
         ctx.fillStyle = '#eef2ff';
-        ctx.fillRect(pad + 1, ty + 1, tableW - 2, 42);
+        ctx.fillRect(pad + 1, ty + 1, tableW - 2, 46);
         ctx.fillStyle = '#1b2a6b';
-        ctx.font = '800 15px Sarabun, sans-serif';
-        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 27);
+        ctx.font = '800 17px Sarabun, sans-serif';
+        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 30);
 
         ctx.textAlign = 'center';
         dates.forEach((d, di) => {
-          const shortD = formatThaiDate(d).replace(/\s*\d{4}$/, '');
-          ctx.fillText(shortD, pad + nameColW + di * dateColW + dateColW / 2, ty + 27);
+          const parts = d.split('-');
+          const compactD = `${Number(parts[2])}/${Number(parts[1])}`;
+          ctx.fillText(compactD, pad + nameColW + di * dateColW + dateColW / 2, ty + 30);
         });
         ctx.fillStyle = '#ed1c24';
-        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 27);
+        ctx.font = '800 18px Sarabun, sans-serif';
+        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 30);
         ctx.textAlign = 'left';
 
         // Rows
-        let ry = ty + 44;
+        let ry = ty + 48;
         if (shownStaff.length === 0) {
           ctx.fillStyle = '#94a3b8';
-          ctx.font = '600 15px Sarabun, sans-serif';
-          ctx.fillText('กรุณาติ๊กเลือก พนง. ด้านบนอย่างน้อย 1 ท่าน', pad + 16, ry + 24);
+          ctx.font = '600 17px Sarabun, sans-serif';
+          ctx.fillText('กรุณาติ๊กเลือก พนง. ด้านบนอย่างน้อย 1 ท่าน', pad + 16, ry + 28);
           ry += rowH;
         } else {
           shownStaff.forEach((rawName, idx) => {
@@ -3074,9 +3076,9 @@
               ctx.fillStyle = '#f8fafc';
               ctx.fillRect(pad + 1, ry, tableW - 2, rowH);
             }
-            ctx.fillStyle = '#1e293b';
-            ctx.font = '700 15px Sarabun, sans-serif';
-            ctx.fillText(`${idx + 1}. ${formatStaffDisplayName(rawName)}`, pad + 14, ry + 24);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 18px Sarabun, sans-serif';
+            ctx.fillText(`${idx + 1}. ${formatStaffDisplayName(rawName)}`, pad + 14, ry + 29);
 
             let rowSum = 0;
             ctx.textAlign = 'center';
@@ -3084,12 +3086,12 @@
               const cnt = validRecords.filter(r => r.staffName === rawName && r.date === d).length;
               rowSum += cnt;
               ctx.fillStyle = cnt > 0 ? '#1b2a6b' : '#cbd5e1';
-              ctx.font = cnt > 0 ? '800 15px Sarabun, sans-serif' : '600 14px Sarabun, sans-serif';
-              ctx.fillText(cnt > 0 ? String(cnt) : '-', pad + nameColW + di * dateColW + dateColW / 2, ry + 24);
+              ctx.font = cnt > 0 ? '800 19px Sarabun, sans-serif' : '600 16px Sarabun, sans-serif';
+              ctx.fillText(cnt > 0 ? String(cnt) : '-', pad + nameColW + di * dateColW + dateColW / 2, ry + 29);
             });
             ctx.fillStyle = rowSum > 0 ? '#ed1c24' : '#94a3b8';
-            ctx.font = '800 16px Sarabun, sans-serif';
-            ctx.fillText(String(rowSum), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 24);
+            ctx.font = '800 21px Sarabun, sans-serif';
+            ctx.fillText(String(rowSum), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 30);
             ctx.textAlign = 'left';
             ry += rowH;
           });
@@ -3097,19 +3099,20 @@
 
         // Footer Total Row
         ctx.fillStyle = '#1b2a6b';
-        ctx.fillRect(pad + 1, ry, tableW - 2, 41);
+        ctx.fillRect(pad + 1, ry, tableW - 2, 47);
         ctx.fillStyle = '#ffffff';
-        ctx.font = '800 15px Sarabun, sans-serif';
-        ctx.fillText('รวมทั้งหมด', pad + 14, ry + 26);
+        ctx.font = '800 18px Sarabun, sans-serif';
+        ctx.fillText('รวมทั้งหมด', pad + 14, ry + 30);
 
         ctx.textAlign = 'center';
         dates.forEach((d, di) => {
           const colSum = validRecords.filter(r => matrixSelectedStaff.has(r.staffName) && r.date === d).length;
-          ctx.fillText(String(colSum), pad + nameColW + di * dateColW + dateColW / 2, ry + 26);
+          ctx.font = '800 19px Sarabun, sans-serif';
+          ctx.fillText(String(colSum), pad + nameColW + di * dateColW + dateColW / 2, ry + 30);
         });
         ctx.fillStyle = '#fde047';
-        ctx.font = '800 17px Sarabun, sans-serif';
-        ctx.fillText(String(shownTotal), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 26);
+        ctx.font = '800 22px Sarabun, sans-serif';
+        ctx.fillText(String(shownTotal), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 30);
         ctx.textAlign = 'left';
 
         updateReportPreviewFromCanvas(canvas);
