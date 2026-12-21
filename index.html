@@ -4203,11 +4203,34 @@
       document.getElementById('btnDownloadCard').addEventListener('click', () => {
         if (!currentReportCanvas) return;
         const selectedDate = document.getElementById('filterDate').value || getTodayStr();
-        const a = document.createElement('a');
-        a.href = currentReportCanvas.toDataURL('image/png');
-        a.download = `report-dept-${selectedDate}.png`;
-        a.click();
-        showToast('บันทึกรูปการ์ดรายงานแล้ว');
+        const filename = `report-dept-${selectedDate}.png`;
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+        currentReportCanvas.toBlob(async (blob) => {
+          if (!blob) return;
+          // บน iPhone / Home Screen App ใช้ iOS Share Sheet เพื่อกด "บันทึกรูปภาพ" ลงคลังรูปได้ทันที
+          if (isIOS && navigator.canShare) {
+            const file = new File([blob], filename, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ files: [file] });
+                return;
+              } catch (err) {
+                if (err && err.name === 'AbortError') return;
+              }
+            }
+          }
+          // บน PC / Android ดาวน์โหลดไฟล์ PNG โดยตรง
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast('บันทึกรูปการ์ดรายงานแล้ว');
+        }, 'image/png');
       });
       document.getElementById('btnShareCard').addEventListener('click', async () => {
         if (!currentReportCanvas) return;
