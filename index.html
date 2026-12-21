@@ -1275,8 +1275,9 @@
         <input class="input" id="editRecNoteInput" type="text" placeholder="หรือพิมพ์หมายเหตุเอง..." />
       </div>
 
-      <div style="display:flex; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" id="btnSaveEditRec" style="flex:1;">บันทึกการแก้ไข</button>
+        <button type="button" class="btn btn-secondary" id="btnMoveToPending" style="white-space:nowrap;">📥 ย้ายไปรอจัดสรร</button>
         <button type="button" class="btn btn-outline" id="btnDeleteEditRec" style="color:var(--red); border-color:#fca5a5;">🗑 ลบ</button>
       </div>
     </div>
@@ -3707,6 +3708,29 @@
         renderSummary();
         if (editingRefreshMode) openStatModal(editingRefreshMode, editingRefreshDate);
         showToast('บันทึกการแก้ไขเรียบร้อย');
+      });
+      document.getElementById('btnMoveToPending').addEventListener('click', async () => {
+        const rec = records.find(r => r.id === editingRecId);
+        if (!rec) return;
+        if (!confirm(`ย้าย ${rec.memberNo} (${rec.fullName}) กลับไปที่คิว "รอจัดสรร" ใช่หรือไม่?`)) return;
+        pendingCards.unshift({
+          id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          memberNo: document.getElementById('editRecMemberNoInput').value.trim().toUpperCase() || rec.memberNo,
+          tier: document.getElementById('editRecTierInput').value.trim() || rec.tier || 'RED BOX',
+          fullName: document.getElementById('editRecFullNameInput').value.trim() || rec.fullName,
+          staffName: document.getElementById('editRecStaffSelect').value || rec.staffName,
+          date: document.getElementById('editRecDateInput').value || rec.date || getTodayStr(),
+          imageDataUrl: editingNewPhotoDataUrl || rec.imageDataUrl || ''
+        });
+        await dbDelete('records', rec.id);
+        await cloudDeleteRecord(rec.id);
+        records = records.filter(r => r.id !== rec.id);
+        savePendingCards();
+        renderPendingCards();
+        renderSummary();
+        document.getElementById('editRecModal').classList.remove('show');
+        if (editingRefreshMode) openStatModal(editingRefreshMode, editingRefreshDate);
+        showToast(`ย้าย ${rec.memberNo} ไปที่ "รอจัดสรร" แล้ว`);
       });
       document.getElementById('btnDeleteEditRec').addEventListener('click', async () => {
         const rec = records.find(r => r.id === editingRecId);
