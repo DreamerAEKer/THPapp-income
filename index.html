@@ -3592,14 +3592,15 @@
       // Customers search
       document.getElementById('customerSearchInput').addEventListener('input', renderCustomersTab);
 
-      // Update Thai date label when date picker changes
-      document.getElementById('editRecDateInput').addEventListener('change', (e) => {
+      // Update Thai date label when date picker changes & open calendar on click (Desktop Chrome + Mobile)
+      const editDateInput = document.getElementById('editRecDateInput');
+      editDateInput.addEventListener('change', (e) => {
         document.getElementById('editRecDateThaiText').textContent = formatThaiDate(e.target.value);
       });
-      document.getElementById('editRecDateDisplay').addEventListener('click', () => {
-        const inp = document.getElementById('editRecDateInput');
-        if (inp.showPicker) inp.showPicker();
-        else inp.focus();
+      editDateInput.addEventListener('click', () => {
+        if (editDateInput.showPicker) {
+          try { editDateInput.showPicker(); } catch {}
+        }
       });
 
       // Edit Record Modal Events (Zoom + Replace Photo + Save)
