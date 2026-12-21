@@ -3645,7 +3645,13 @@
         const newTier = document.getElementById('editRecTierInput').value.trim() || 'RED BOX';
         const newName = document.getElementById('editRecFullNameInput').value.trim();
         const newDate = document.getElementById('editRecDateInput').value || rec.date;
-        if (newNo && !/^THP-\d{8}$/.test(normalizeMemberNo(newNo))) {
+        const normNew = normalizeMemberNo(newNo);
+        const dupOther = records.find(r => r.id !== rec.id && normalizeMemberNo(r.memberNo) === normNew);
+        if (dupOther) {
+          alert(`ไม่สามารถบันทึกซ้ำได้!\nรหัส ${dupOther.memberNo} (${dupOther.fullName}) มีอยู่แล้วใน พนง.: ${dupOther.staffName} (${formatThaiDate(dupOther.date)})`);
+          return;
+        }
+        if (newNo && !/^THP-\d{8}$/.test(normNew)) {
           if (!confirm(`⚠️ รหัส "${newNo}" ไม่ครบ 8 หลัก (THP-XXXXXXXX)\nต้องการบันทึกต่อหรือไม่?`)) return;
         }
         if (newNo) rec.memberNo = newNo;
