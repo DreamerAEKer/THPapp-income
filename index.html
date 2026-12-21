@@ -2259,6 +2259,20 @@
       document.getElementById('pendingFileInput').value = '';
     }
 
+    function normalizeFullName(name) {
+      return String(name || '')
+        .replace(/^(นาย|นาง|น\.ส\.|นางสาว)\s*/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
+    function findDuplicateNameRecord(fullName, excludeId = null) {
+      const norm = normalizeFullName(fullName);
+      if (!norm || norm.length < 3) return null;
+      return records.find(r => r.id !== excludeId && normalizeFullName(r.fullName) === norm) || null;
+    }
+
     function renderCustomersTab() {
       const q = (document.getElementById('customerSearchInput')?.value || '').trim().toLowerCase();
       const filtered = records
@@ -2287,6 +2301,16 @@
         return;
       }
 
+      // Count code & name frequencies to flag exact/suspected duplicates
+      const codeFreq = {};
+      const nameFreq = {};
+      records.forEach(r => {
+        const ck = normalizeMemberNo(r.memberNo);
+        const nk = normalizeFullName(r.fullName);
+        if (ck) codeFreq[ck] = (codeFreq[ck] || 0) + 1;
+        if (nk) nameFreq[nk] = (nameFreq[nk] || 0) + 1;
+      });
+
       const byDate = {};
       filtered.forEach(r => {
         if (!byDate[r.date]) byDate[r.date] = [];
@@ -2296,7 +2320,15 @@
 
       listEl.innerHTML = sortedDates.map(d => {
         const items = byDate[d];
-        const itemsHtml = items.map(r => `
+        const itemsHtml = items.map(r => {
+          const isCodeDup = codeFreq[normalizeMemberNo(r.memberNo)] > 1;
+          const isNameDup = !isCodeDup && nameFreq[normalizeFullName(r.fullName)] > 1;
+          const dupBadge = isCodeDup
+            ? '<div class="rec-note" style="margin-top:4px;">⚠️ รหัสซ้ำในระบบ (แตะเพื่อลบตัวซ้ำ)</div>'
+            : isNameDup
+              ? '<div class="rec-note" style="margin-top:4px; background:#fef3c7; border-color:#fcd34d; color:#92400e;">⚠️ คาดว่าซ้ำ (ชื่อ-นามสกุลซ้ำกับรายการอื่น)</div>'
+              : '';
+          return `
           <div class="record-item" data-cust-card="${r.id}" style="cursor:pointer;">
             ${r.imageDataUrl
               ? `<img class="record-thumb" src="${r.imageDataUrl}" alt="รูปแนบ" />`
@@ -2310,10 +2342,12 @@
                 <span style="display:inline-block; background:var(--navy-soft); color:var(--navy); font-weight:800; font-size:12.5px; padding:3px 9px; border-radius:8px; border:1px solid #c7d2fe;">👤 พนง.: ${escapeHtml(formatStaffDisplayName(r.staffName))}</span>
                 <span style="font-size:12px; font-weight:800; color:var(--navy);">✏️ แตะเพื่อแก้ไข ▸</span>
               </div>
+              ${dupBadge}
               ${renderNoteBadge(r.note)}
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
         return `
           <div class="day-group">
             <div class="day-group-header">
@@ -3533,6 +3567,12 @@
         }
         if (!/^THP-\d{8}$/.test(normalizeMemberNo(memberNo))) {
           if (!confirm(`⚠️ รหัส "${memberNo}" ไม่ตรงรูปแบบมาตรฐาน (THP- ตามด้วยตัวเลข 8 หลัก)\nต้องการบันทึกต่อหรือไม่?`)) {
+            return;
+          }
+        }
+        const dupName = findDuplicateNameRecord(fullName);
+        if (dupName) {
+          if (!confirm(`⚠️ คาดว่าข้อมูลซ้ำ!\nพบชื่อ "${dupName.fullName}" อยู่แล้วในรหัส ${dupName.memberNo} (${formatStaffDisplayName(dupName.staffName)} • ${formatThaiDate(dupName.date)})\n\nต้องการบันทึกต่อหรือไม่?`)) {
             return;
           }
         }
