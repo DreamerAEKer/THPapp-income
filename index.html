@@ -1501,8 +1501,7 @@
     function startCloudListeners() {
       if (!fsDb) return;
 
-      // Real-time records sync (SAFE MERGE: never wipe local IndexedDB records with empty cloud)
-      let initialSyncDone = false;
+      // Real-time records sync (Firestore is single source of truth — prevents deleted items from returning)
       fsDb.collection(COL_RECORDS).onSnapshot(async (snap) => {
         const cloudMap = new Map();
         snap.forEach(doc => {
@@ -1510,25 +1509,19 @@
           if (data && data.id) cloudMap.set(data.id, data);
         });
 
-        // Push any local-only records up to cloud on first sync
-        if (!initialSyncDone) {
-          initialSyncDone = true;
-          for (const localRec of records) {
-            if (localRec && localRec.id && !cloudMap.has(localRec.id)) {
-              cloudMap.set(localRec.id, localRec);
-              cloudPutRecord(localRec);
-            }
+        // Remove stale local IndexedDB records that were deleted on another device
+        const localAll = await dbGetAll('records');
+        for (const lr of localAll) {
+          if (lr && lr.id && !cloudMap.has(lr.id)) {
+            await dbDelete('records', lr.id);
           }
         }
 
-        // Only replace local list if cloud actually has data or after initial sync with confirmed cloud state
-        if (cloudMap.size > 0 || records.length === 0) {
-          records = Array.from(cloudMap.values());
-          for (const r of records) {
-            if (r && r.id) await dbPut('records', r);
-          }
-          renderSummary();
+        records = Array.from(cloudMap.values());
+        for (const r of records) {
+          if (r && r.id) await dbPut('records', r);
         }
+        renderSummary();
         setCloudStatus(`☁️ ซิงก์คลาวด์แล้ว (${records.length} รายการ)`, true);
       }, (err) => {
         console.error('Records listener error:', err);
