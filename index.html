@@ -3753,24 +3753,33 @@
         const rec = records.find(r => r.id === editingRecId);
         if (!rec) return;
         if (!confirm(`ย้าย ${rec.memberNo} (${rec.fullName}) กลับไปที่คิว "รอจัดสรร" ใช่หรือไม่?`)) return;
-        pendingCards.unshift({
-          id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          memberNo: document.getElementById('editRecMemberNoInput').value.trim().toUpperCase() || rec.memberNo,
-          tier: document.getElementById('editRecTierInput').value.trim() || rec.tier || 'RED BOX',
-          fullName: document.getElementById('editRecFullNameInput').value.trim() || rec.fullName,
-          staffName: document.getElementById('editRecStaffSelect').value || rec.staffName,
-          date: document.getElementById('editRecDateInput').value || rec.date || getTodayStr(),
-          imageDataUrl: editingNewPhotoDataUrl || rec.imageDataUrl || ''
-        });
-        await dbDelete('records', rec.id);
-        await cloudDeleteRecord(rec.id);
-        records = records.filter(r => r.id !== rec.id);
+        const targetNo = normalizeMemberNo(document.getElementById('editRecMemberNoInput').value || rec.memberNo);
+        const alreadyInPending = pendingCards.some(p => normalizeMemberNo(p.memberNo) === targetNo);
+        if (!alreadyInPending) {
+          pendingCards.unshift({
+            id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            memberNo: document.getElementById('editRecMemberNoInput').value.trim().toUpperCase() || rec.memberNo,
+            tier: document.getElementById('editRecTierInput').value.trim() || rec.tier || 'RED BOX',
+            fullName: document.getElementById('editRecFullNameInput').value.trim() || rec.fullName,
+            staffName: document.getElementById('editRecStaffSelect').value || rec.staffName,
+            date: document.getElementById('editRecDateInput').value || rec.date || getTodayStr(),
+            imageDataUrl: editingNewPhotoDataUrl || rec.imageDataUrl || ''
+          });
+        }
+        // ลบทั้งรายการนี้ (และตัวที่รหัสเดียวกันหากมีซ้ำ) ออกจาก ข้อมูลลูกค้า + Firebase ให้เกลี้ยง
+        const toRemove = records.filter(r => r.id === rec.id || (targetNo && normalizeMemberNo(r.memberNo) === targetNo));
+        for (const rm of toRemove) {
+          await dbDelete('records', rm.id);
+          await cloudDeleteRecord(rm.id);
+        }
+        const removeIds = new Set(toRemove.map(r => r.id));
+        records = records.filter(r => !removeIds.has(r.id));
         savePendingCards();
         renderPendingCards();
         renderSummary();
         document.getElementById('editRecModal').classList.remove('show');
         if (editingRefreshMode) openStatModal(editingRefreshMode, editingRefreshDate);
-        showToast(`ย้าย ${rec.memberNo} ไปที่ "รอจัดสรร" แล้ว`);
+        showToast(`ย้าย ${rec.memberNo} ไปที่ "รอจัดสรร" และนำออกจากข้อมูลลูกค้าแล้ว`);
       });
       document.getElementById('btnDeleteEditRec').addEventListener('click', async () => {
         const rec = records.find(r => r.id === editingRecId);
