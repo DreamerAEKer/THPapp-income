@@ -1190,12 +1190,14 @@
           <div class="chip-list" id="staffChipList"></div>
         </div>
 
-        <div class="card">
-          <h2 class="card-title">
-            <span>ประวัติการลบ</span>
-            <span style="font-size:12px; font-weight:600; color:var(--muted);" id="deleteLogCount">0 รายการ</span>
-          </h2>
-          <div class="log-list" id="deleteLogList"></div>
+        <div class="card" style="background:#f8fafc; border:1px dashed #cbd5e1; box-shadow:none;">
+          <details>
+            <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; font-size:15px; font-weight:800; color:var(--muted); list-style:none;">
+              <span>🗑 ประวัติการลบ (แตะเพื่อดู / กู้คืน)</span>
+              <span style="font-size:12.5px; font-weight:700; background:#e2e8f0; color:var(--text); padding:2px 10px; border-radius:999px;" id="deleteLogCount">0 รายการ</span>
+            </summary>
+            <div class="log-list" id="deleteLogList" style="margin-top:12px;"></div>
+          </details>
         </div>
       </div>
     </section>
@@ -1956,7 +1958,17 @@
       staffList.forEach(name => {
         const chip = document.createElement('div');
         chip.className = 'chip';
-        chip.innerHTML = `<div class="hold-fill"></div><span>${escapeHtml(name)}</span><button type="button" class="note-btn" data-edit-staff style="position:relative; z-index:2;">✏️ แก้ไข</button>`;
+        const displayName = formatStaffDisplayName(name);
+        const codeMatch = String(name).match(/\(([^)]+)\)/);
+        const numMatch = String(name).match(/^(\d+)\./);
+        chip.innerHTML = `
+          <div class="hold-fill"></div>
+          <div style="position:relative; z-index:1; min-width:0;">
+            <div style="font-size:16px; font-weight:800; color:var(--navy); line-height:1.25;">${numMatch ? `${numMatch[1]}. ` : ''}${escapeHtml(displayName)}</div>
+            ${codeMatch ? `<div style="font-size:12px; font-weight:600; color:var(--muted); margin-top:2px;">รหัส: ${escapeHtml(codeMatch[1])}</div>` : ''}
+          </div>
+          <button type="button" class="note-btn" data-edit-staff style="position:relative; z-index:2; flex-shrink:0;">✏️ แก้ไข</button>
+        `;
         chip.querySelector('[data-edit-staff]').addEventListener('mousedown', e => e.stopPropagation());
         chip.querySelector('[data-edit-staff]').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
         chip.querySelector('[data-edit-staff]').addEventListener('click', (e) => {
@@ -2002,7 +2014,7 @@
             </div>
             <div style="font-size:12px; color:var(--muted); margin-top:3px;">ลบเมื่อ: ${formatDateTimeThai(log.deletedAt)}</div>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" data-restore="${log.id}">กู้คืน</button>
+          <button type="button" class="btn btn-outline btn-sm" data-restore="${log.id}" style="white-space:nowrap; flex-shrink:0;">กู้คืน</button>
         `;
         item.querySelector('[data-restore]').addEventListener('click', () => restoreDeletedLog(log));
         listEl.appendChild(item);
