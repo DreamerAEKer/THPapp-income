@@ -2550,7 +2550,7 @@
       });
 
       if (sortMode === 'desc') {
-        data.sort((a, b) => (b.validCount - a.validCount) || (a.orderNum - b.orderNum));
+        data.sort((a, b) => (b.allFor.length - a.allFor.length) || (a.orderNum - b.orderNum));
       } else {
         data.sort((a, b) => (a.orderNum - b.orderNum));
       }
@@ -2598,13 +2598,14 @@
               <div style="min-width:0;">
                 <div class="staff-name">${escapeHtml(formatStaffDisplayName(s.name))}</div>
                 <div class="staff-sub">
-                  อนุมัติแล้ว: <strong style="color:var(--success);">${s.approvedCount}</strong>
+                  ยอดจริง: <strong style="color:var(--navy);">${s.validCount}</strong>
+                  ${s.approvedCount > 0 ? ` • อนุมัติแล้ว: <strong style="color:var(--success);">${s.approvedCount}</strong>` : ''}
                   ${s.notedCount > 0 ? ` • หมายเหตุ: <strong style="color:var(--red);">${s.notedCount}</strong>` : ''}
                 </div>
               </div>
             </div>
             <button type="button" class="count-toggle-btn">
-              <span>${s.validCount} คน</span>
+              <span>${s.allFor.length} คน</span>
               <span>${isOpen ? '▲' : '▼'}</span>
             </button>
           </div>
