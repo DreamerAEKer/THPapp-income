@@ -2061,8 +2061,13 @@
         .replace(/"/g, '&quot;');
     }
 
+    function hasNote(r) {
+      return !!(r && r.note && String(r.note).trim() !== '');
+    }
+
     function isValidRecord(r) {
-      return !(r && r.note && String(r.note).trim() !== '');
+      // นับรวมทุกรายการที่ลง (รวมรายการที่ติดหมายเหตุด้วย) เพื่อให้ยอดตรงกันทั้งแอปและรายงานส่งกลุ่ม
+      return !!r;
     }
 
     function renderNoteBadge(note) {
@@ -2073,7 +2078,7 @@
 
     function renderNotesTab() {
       const noted = records
-        .filter(r => !isValidRecord(r))
+        .filter(hasNote)
         .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
 
       const dEl = document.getElementById('tabNotesCountDesk');
@@ -2533,8 +2538,8 @@
         const allFor = records
           .filter(r => r.staffName === name)
           .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
-        const validFor = allFor.filter(isValidRecord);
-        const notedFor = allFor.filter(r => !isValidRecord(r));
+        const validFor = allFor.filter(r => !hasNote(r));
+        const notedFor = allFor.filter(hasNote);
         const approvedFor = validFor.filter(r => {
           const ws = webStatusMap[normalizeMemberNo(r.memberNo)];
           return ws && ws.state === 'approved';
