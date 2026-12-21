@@ -2798,11 +2798,28 @@
 
     let currentReportMode = 'day';
     let currentReportCanvas = null;
+    const MATRIX_SEL_KEY = 'pf_matrix_selected_staff_v1';
     const matrixSelectedStaff = new Set();
     let matrixFilterInitialized = false;
 
-    function initMatrixStaffSelection(onlyActive = true) {
+    function saveMatrixStaffSelection() {
+      try {
+        localStorage.setItem(MATRIX_SEL_KEY, JSON.stringify(Array.from(matrixSelectedStaff)));
+      } catch {}
+    }
+
+    function initMatrixStaffSelection(onlyActive = true, forceReset = false) {
       matrixSelectedStaff.clear();
+      if (!forceReset) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(MATRIX_SEL_KEY) || 'null');
+          if (Array.isArray(saved) && saved.length > 0) {
+            saved.forEach(n => matrixSelectedStaff.add(n));
+            matrixFilterInitialized = true;
+            return;
+          }
+        } catch {}
+      }
       const validRecords = records.filter(isValidRecord);
       const allNames = Array.from(new Set([...staffList, ...validRecords.map(r => r.staffName)]));
       allNames.forEach(name => {
@@ -2810,6 +2827,7 @@
         if (!onlyActive || cnt > 0) matrixSelectedStaff.add(name);
       });
       if (matrixSelectedStaff.size === 0) allNames.forEach(n => matrixSelectedStaff.add(n));
+      saveMatrixStaffSelection();
       matrixFilterInitialized = true;
     }
 
@@ -2828,6 +2846,7 @@
         lbl.querySelector('input').addEventListener('change', (e) => {
           if (e.target.checked) matrixSelectedStaff.add(rawName);
           else matrixSelectedStaff.delete(rawName);
+          saveMatrixStaffSelection();
           renderDeptReportCard('matrix');
         });
         box.appendChild(lbl);
@@ -4155,12 +4174,12 @@
       document.getElementById('btnReportPhoto').addEventListener('click', () => openDeptReport('photo'));
       document.getElementById('btnReportMatrix').addEventListener('click', () => openDeptReport('matrix'));
       document.getElementById('btnMatrixOnlyActive').addEventListener('click', () => {
-        initMatrixStaffSelection(true);
+        initMatrixStaffSelection(true, true);
         renderMatrixStaffCheckboxes();
         renderDeptReportCard('matrix');
       });
       document.getElementById('btnMatrixSelectAll').addEventListener('click', () => {
-        initMatrixStaffSelection(false);
+        initMatrixStaffSelection(false, true);
         renderMatrixStaffCheckboxes();
         renderDeptReportCard('matrix');
       });
