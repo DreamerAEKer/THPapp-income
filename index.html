@@ -1715,6 +1715,17 @@
       return `${d} ${months[m - 1]} ${y + 543}`;
     }
 
+    const THP_WEB_REPORT_URL = 'https://superapp-coupons.thailandpost.co.th/webreport/registerReports.html';
+
+    function promptOpenThpWebReport(count) {
+      showToast(`คัดลอก ${count} รหัสเรียบร้อย`);
+      setTimeout(() => {
+        if (confirm(`คัดลอก ${count} รหัส THP เรียบร้อยแล้ว!\n\nต้องการเปิดเว็บกรอกรายงาน ปณท. เลยไหม?`)) {
+          window.open(THP_WEB_REPORT_URL, '_blank', 'noopener');
+        }
+      }, 100);
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -3423,7 +3434,7 @@
             document.execCommand('copy');
             ta.remove();
           }
-          showToast(`คัดลอก ${batch.length} รหัสแล้ว พร้อมวางในเว็บ ปณท.`);
+          promptOpenThpWebReport(batch.length);
         });
         container.appendChild(box);
       });
@@ -3802,7 +3813,7 @@
           document.execCommand('copy');
           ta.remove();
         }
-        showToast(`คัดลอก ${codes.length} รหัสจากคิวรอจัดสรรแล้ว`);
+        promptOpenThpWebReport(codes.length);
       });
       document.getElementById('btnClearPending').addEventListener('click', async () => {
         if (pendingCards.length === 0) return;
@@ -4039,7 +4050,7 @@
           const ta = document.createElement('textarea');
           ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
         }
-        showToast(`คัดลอก ${codes.length} รหัสเรียบร้อย`);
+        promptOpenThpWebReport(codes.length);
       });
 
       // Update Thai date label when date picker changes & open calendar on click (Desktop Chrome + Mobile)
