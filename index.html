@@ -978,6 +978,7 @@
     <!-- Desktop Navigation -->
     <div class="desktop-tabs">
       <button class="tab-btn active" data-tab="main">บันทึก &amp; สรุปรายวัน</button>
+      <button class="tab-btn" data-tab="customers">👥 ข้อมูลลูกค้า (<span id="tabCustomersCountDesk">0</span>)</button>
       <button class="tab-btn" data-tab="pending">📥 รอจัดสรร (<span id="tabPendingCountDesk">0</span>)</button>
       <button class="tab-btn" data-tab="notes">⚠️ หมายเหตุ (<span id="tabNotesCountDesk">0</span>)</button>
       <button class="tab-btn" data-tab="staff">จัดการรายชื่อ พนง.</button>
@@ -1078,6 +1079,20 @@
       </div>
     </section>
 
+    <!-- Customers Directory Section (Grouped by Date, Tap to Edit Everything + Zoom Photo) -->
+    <section class="section" id="sec-customers">
+      <div class="card">
+        <h2 class="card-title">
+          <span>👥 ข้อมูลลูกค้าทั้งหมด (เรียงตามวัน)</span>
+          <span style="font-size:13px; font-weight:700; color:var(--muted);" id="customersTotalBadge">0 รายการ</span>
+        </h2>
+        <div style="margin-bottom:12px;">
+          <input class="input" id="customerSearchInput" type="text" placeholder="🔍 ค้นหารหัส THP, ชื่อลูกค้า, หรือชื่อ พนง..." />
+        </div>
+        <div id="customersByDateList"></div>
+      </div>
+    </section>
+
     <!-- Pending Queue Section (Import -> Cards -> Assign Staff & Date) -->
     <section class="section" id="sec-pending">
       <div class="card">
@@ -1149,6 +1164,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
       <span>บันทึก &amp; สรุป</span>
     </button>
+    <button data-tab="customers">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>ลูกค้า</span>
+    </button>
     <button data-tab="pending">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>รอจัดสรร (<span id="tabPendingCountMob">0</span>)</span>
@@ -1192,20 +1211,52 @@
     </div>
   </div>
 
-  <!-- Edit Record Modal (Note Presets, Transfer Staff, Delete) -->
+  <!-- Edit Record Modal (Full Edit: Photo+Zoom+Replace, MemberNo, Tier, Name, Date, Note, Staff, Delete) -->
   <div class="modal" id="editRecModal" style="z-index: 120;">
-    <div class="modal-content" style="max-width: 440px;">
+    <div class="modal-content" style="max-width: 500px;">
       <button class="modal-close" id="editRecModalClose">&times;</button>
-      <div id="editRecTitle" style="font-weight:800; color:var(--navy); font-size:16px; margin-bottom:12px; padding-right:36px;">จัดการรายการ</div>
+      <div id="editRecTitle" style="font-weight:800; color:var(--navy); font-size:16px; margin-bottom:10px; padding-right:36px;">จัดการรายการ</div>
+
+      <!-- Zoomable & Replaceable Photo -->
+      <div style="margin-bottom:12px; background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <div style="display:flex; gap:4px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btnEditZoomOut" style="padding:4px 8px; font-size:12px;">➖ ย่อ</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnEditZoomReset" style="padding:4px 8px; font-size:12px;">100%</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnEditZoomIn" style="padding:4px 8px; font-size:12px;">➕ ขยาย</button>
+          </div>
+          <label class="btn btn-outline btn-sm" style="padding:4px 10px; font-size:12px; cursor:pointer; color:var(--navy); border-color:#c7d2fe;">
+            📷 เปลี่ยนรูป
+            <input type="file" id="editRecPhotoInput" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <div id="editRecPhotoWrap" style="overflow:auto; max-height:240px; border-radius:8px; border:1px solid var(--border); background:#0f172a; text-align:center;">
+          <img id="editRecPhotoImg" alt="รูปภาพแนบ" style="width:100%; display:block; transition:width 0.15s;" />
+        </div>
+      </div>
 
       <div style="margin-bottom:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <label style="font-size:13px; font-weight:800; color:var(--text);">1. หมายเลขสมาชิก (8 หลัก)</label>
           <a href="https://postmember.thailandpost.com/PFM_WEB/CL_MainController?page=member" target="_blank" rel="noopener" id="btnOpenPostMember" style="font-size:12px; font-weight:800; color:var(--navy); text-decoration:none;">🔎 เช็กชื่อในระบบ ปณท. ↗</a>
         </div>
-        <input class="input" id="editRecMemberNoInput" type="text" placeholder="THP-XXXXXXXX" style="margin-bottom:8px;" />
+        <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px; margin-bottom:8px;">
+          <input class="input" id="editRecMemberNoInput" type="text" placeholder="THP-XXXXXXXX" />
+          <input class="input" id="editRecTierInput" type="text" list="tierOptions" placeholder="2. ระดับสมาชิก" />
+        </div>
         <label style="display:block; font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px;">3. ชื่อ-นามสกุล</label>
         <input class="input" id="editRecFullNameInput" type="text" placeholder="ชื่อ-นามสกุล" />
+      </div>
+
+      <div style="margin-bottom:12px; padding-top:10px; border-top:1px solid var(--border); display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px;">👤 พนง. ที่หามา</div>
+          <select id="editRecStaffSelect" class="input"></select>
+        </div>
+        <div>
+          <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px;">📅 วันที่บันทึก</div>
+          <input class="input" id="editRecDateInput" type="date" />
+        </div>
       </div>
 
       <div style="margin-bottom:14px; padding-top:10px; border-top:1px solid var(--border);">
@@ -1216,11 +1267,6 @@
           <button type="button" class="btn btn-outline btn-sm" id="btnPresetClear" style="justify-content:flex-start; text-align:left;">✓ ล้างหมายเหตุ (ปกติ)</button>
         </div>
         <input class="input" id="editRecNoteInput" type="text" placeholder="หรือพิมพ์หมายเหตุเอง..." />
-      </div>
-
-      <div style="margin-bottom:14px; padding-top:12px; border-top:1px solid var(--border);">
-        <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:6px;">🔄 ย้ายข้อมูลให้ พนง. อีกคน</div>
-        <select id="editRecStaffSelect" class="input"></select>
       </div>
 
       <div style="display:flex; gap:8px;">
@@ -2207,12 +2253,84 @@
       document.getElementById('pendingFileInput').value = '';
     }
 
+    function renderCustomersTab() {
+      const q = (document.getElementById('customerSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = records
+        .filter(r => {
+          if (!q) return true;
+          return (
+            (r.memberNo || '').toLowerCase().includes(q) ||
+            (r.fullName || '').toLowerCase().includes(q) ||
+            (r.staffName || '').toLowerCase().includes(q) ||
+            (r.note || '').toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+
+      const dEl = document.getElementById('tabCustomersCountDesk');
+      const bEl = document.getElementById('customersTotalBadge');
+      if (dEl) dEl.textContent = records.length;
+      if (bEl) bEl.textContent = `${filtered.length} รายการ`;
+
+      const listEl = document.getElementById('customersByDateList');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">ไม่พบข้อมูลลูกค้า</div>';
+        return;
+      }
+
+      const byDate = {};
+      filtered.forEach(r => {
+        if (!byDate[r.date]) byDate[r.date] = [];
+        byDate[r.date].push(r);
+      });
+      const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+
+      listEl.innerHTML = sortedDates.map(d => {
+        const items = byDate[d];
+        const itemsHtml = items.map(r => `
+          <div class="record-item" data-cust-card="${r.id}" style="cursor:pointer;">
+            ${r.imageDataUrl
+              ? `<img class="record-thumb" src="${r.imageDataUrl}" alt="รูปแนบ" />`
+              : `<div class="record-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;background:#f1f5f9;">ไม่มีรูป</div>`
+            }
+            <div class="record-meta">
+              <div class="r-no">1. ${escapeHtml(r.memberNo)}</div>
+              <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span></div>
+              <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
+              <div style="margin-top:5px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                <span style="display:inline-block; background:var(--navy-soft); color:var(--navy); font-weight:800; font-size:12.5px; padding:3px 9px; border-radius:8px; border:1px solid #c7d2fe;">👤 พนง.: ${escapeHtml(formatStaffDisplayName(r.staffName))}</span>
+                <span style="font-size:12px; font-weight:800; color:var(--navy);">✏️ แตะเพื่อแก้ไข ▸</span>
+              </div>
+              ${renderNoteBadge(r.note)}
+            </div>
+          </div>
+        `).join('');
+        return `
+          <div class="day-group">
+            <div class="day-group-header">
+              <span>📅 ${formatThaiDate(d)}</span>
+              <span>${items.length} คน</span>
+            </div>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-cust-card]').forEach(card => {
+        card.addEventListener('click', () => editRecordNote(card.dataset.custCard));
+      });
+    }
+
     function renderSummary() {
       const selectedDate = document.getElementById('filterDate').value || getTodayStr();
       const todayStr = getTodayStr();
       const validRecords = records.filter(isValidRecord);
 
       renderNotesTab();
+      renderCustomersTab();
 
       // Stats (ยอดรวมจริง — ไม่นับรายการที่ติดหมายเหตุ)
       const todayRecords = validRecords.filter(r => r.date === todayStr);
@@ -3010,6 +3128,16 @@
     let editingRecId = null;
     let editingRefreshMode = null;
     let editingRefreshDate = null;
+    let editingNewPhotoDataUrl = null;
+    let editModalZoom = 100;
+
+    function applyEditPhotoZoom(pct) {
+      editModalZoom = Math.max(100, Math.min(350, pct));
+      const img = document.getElementById('editRecPhotoImg');
+      if (img) img.style.width = `${editModalZoom}%`;
+      const btn = document.getElementById('btnEditZoomReset');
+      if (btn) btn.textContent = `${editModalZoom}%`;
+    }
 
     function editRecordNote(recId, refreshModalMode = null, refreshModalDate = null) {
       const rec = records.find(r => r.id === recId);
@@ -3017,11 +3145,25 @@
       editingRecId = recId;
       editingRefreshMode = refreshModalMode;
       editingRefreshDate = refreshModalDate;
+      editingNewPhotoDataUrl = null;
 
-      document.getElementById('editRecTitle').textContent = `จัดการ: ${rec.memberNo}`;
+      document.getElementById('editRecTitle').textContent = `แก้ไขข้อมูล: ${rec.memberNo}`;
       document.getElementById('editRecMemberNoInput').value = rec.memberNo || '';
+      document.getElementById('editRecTierInput').value = rec.tier || 'RED BOX';
       document.getElementById('editRecFullNameInput').value = rec.fullName || '';
+      document.getElementById('editRecDateInput').value = rec.date || getTodayStr();
       document.getElementById('editRecNoteInput').value = rec.note || '';
+      document.getElementById('editRecPhotoInput').value = '';
+
+      const photoImg = document.getElementById('editRecPhotoImg');
+      if (rec.imageDataUrl) {
+        photoImg.src = rec.imageDataUrl;
+        photoImg.style.display = 'block';
+      } else {
+        photoImg.src = '';
+        photoImg.style.display = 'none';
+      }
+      applyEditPhotoZoom(100);
 
       const sel = document.getElementById('editRecStaffSelect');
       sel.innerHTML = '';
@@ -3439,7 +3581,24 @@
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
       });
 
-      // Edit Record Modal Events
+      // Customers search
+      document.getElementById('customerSearchInput').addEventListener('input', renderCustomersTab);
+
+      // Edit Record Modal Events (Zoom + Replace Photo + Save)
+      document.getElementById('btnEditZoomIn').addEventListener('click', () => applyEditPhotoZoom(editModalZoom + 50));
+      document.getElementById('btnEditZoomOut').addEventListener('click', () => applyEditPhotoZoom(editModalZoom - 50));
+      document.getElementById('btnEditZoomReset').addEventListener('click', () => applyEditPhotoZoom(100));
+      document.getElementById('editRecPhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        const imgEl = await loadImageFromFile(file);
+        editingNewPhotoDataUrl = compressImageElement(imgEl);
+        const photoImg = document.getElementById('editRecPhotoImg');
+        photoImg.src = editingNewPhotoDataUrl;
+        photoImg.style.display = 'block';
+        applyEditPhotoZoom(100);
+        showToast('เปลี่ยนรูปภาพแล้ว กด "บันทึกการแก้ไข" เพื่อยืนยัน');
+      });
       document.getElementById('editRecModalClose').addEventListener('click', () => {
         document.getElementById('editRecModal').classList.remove('show');
       });
@@ -3464,14 +3623,19 @@
         const rec = records.find(r => r.id === editingRecId);
         if (!rec) return;
         const newNo = document.getElementById('editRecMemberNoInput').value.trim().toUpperCase();
+        const newTier = document.getElementById('editRecTierInput').value.trim() || 'RED BOX';
         const newName = document.getElementById('editRecFullNameInput').value.trim();
+        const newDate = document.getElementById('editRecDateInput').value || rec.date;
         if (newNo && !/^THP-\d{8}$/.test(normalizeMemberNo(newNo))) {
           if (!confirm(`⚠️ รหัส "${newNo}" ไม่ครบ 8 หลัก (THP-XXXXXXXX)\nต้องการบันทึกต่อหรือไม่?`)) return;
         }
         if (newNo) rec.memberNo = newNo;
+        rec.tier = newTier;
         if (newName) rec.fullName = newName;
+        rec.date = newDate;
         rec.note = document.getElementById('editRecNoteInput').value.trim();
         rec.staffName = document.getElementById('editRecStaffSelect').value;
+        if (editingNewPhotoDataUrl) rec.imageDataUrl = editingNewPhotoDataUrl;
         await dbPut('records', rec);
         await cloudPutRecord(rec);
         document.getElementById('editRecModal').classList.remove('show');
