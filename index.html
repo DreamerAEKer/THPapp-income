@@ -1254,8 +1254,14 @@
           <select id="editRecStaffSelect" class="input"></select>
         </div>
         <div>
-          <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px;">📅 วันที่บันทึก</div>
-          <input class="input" id="editRecDateInput" type="date" />
+          <div style="font-size:13px; font-weight:800; color:var(--text); margin-bottom:4px;">📅 วันที่บันทึก (วัน/เดือน/ปี)</div>
+          <div style="position:relative;">
+            <div class="input" id="editRecDateDisplay" style="display:flex; align-items:center; justify-content:space-between; font-weight:700; color:var(--navy); background:#fff;">
+              <span id="editRecDateThaiText">-</span>
+              <span>📅</span>
+            </div>
+            <input id="editRecDateInput" type="date" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" />
+          </div>
         </div>
       </div>
 
@@ -3151,7 +3157,9 @@
       document.getElementById('editRecMemberNoInput').value = rec.memberNo || '';
       document.getElementById('editRecTierInput').value = rec.tier || 'RED BOX';
       document.getElementById('editRecFullNameInput').value = rec.fullName || '';
-      document.getElementById('editRecDateInput').value = rec.date || getTodayStr();
+      const initDate = rec.date || getTodayStr();
+      document.getElementById('editRecDateInput').value = initDate;
+      document.getElementById('editRecDateThaiText').textContent = formatThaiDate(initDate);
       document.getElementById('editRecNoteInput').value = rec.note || '';
       document.getElementById('editRecPhotoInput').value = '';
 
@@ -3583,6 +3591,16 @@
 
       // Customers search
       document.getElementById('customerSearchInput').addEventListener('input', renderCustomersTab);
+
+      // Update Thai date label when date picker changes
+      document.getElementById('editRecDateInput').addEventListener('change', (e) => {
+        document.getElementById('editRecDateThaiText').textContent = formatThaiDate(e.target.value);
+      });
+      document.getElementById('editRecDateDisplay').addEventListener('click', () => {
+        const inp = document.getElementById('editRecDateInput');
+        if (inp.showPicker) inp.showPicker();
+        else inp.focus();
+      });
 
       // Edit Record Modal Events (Zoom + Replace Photo + Save)
       document.getElementById('btnEditZoomIn').addEventListener('click', () => applyEditPhotoZoom(editModalZoom + 50));
