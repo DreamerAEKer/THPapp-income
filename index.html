@@ -1356,6 +1356,7 @@
     };
     let fsDb = null;
     const COL_RECORDS = 'thpapp_income_records';
+    const COL_PENDING = 'thpapp_income_pending';
     const COL_META = 'thpapp_income_meta';
     const COL_LOGS = 'thpapp_income_delete_logs';
 
@@ -1398,6 +1399,24 @@
         await fsDb.collection(COL_RECORDS).doc(id).delete();
       } catch (e) {
         console.error('cloudDeleteRecord error:', e);
+      }
+    }
+
+    async function cloudPutPendingCard(card) {
+      if (!fsDb || !card || !card.id) return;
+      try {
+        await fsDb.collection(COL_PENDING).doc(card.id).set(card);
+      } catch (e) {
+        console.error('cloudPutPendingCard error:', e);
+      }
+    }
+
+    async function cloudDeletePendingCard(id) {
+      if (!fsDb || !id) return;
+      try {
+        await fsDb.collection(COL_PENDING).doc(id).delete();
+      } catch (e) {
+        console.error('cloudDeletePendingCard error:', e);
       }
     }
 
@@ -1494,6 +1513,18 @@
         } else {
           await cloudSaveStaffList(staffList);
         }
+      });
+
+      // Real-time pending cards (รอจัดสรร) two-way sync
+      fsDb.collection(COL_PENDING).onSnapshot((snap) => {
+        const cloudPending = [];
+        snap.forEach(doc => {
+          const d = doc.data();
+          if (d && d.id) cloudPending.push(d);
+        });
+        pendingCards = cloudPending;
+        try { localStorage.setItem('pf_pending_cards_v1', JSON.stringify(pendingCards)); } catch {}
+        renderPendingCards();
       });
 
       // Real-time delete logs sync
@@ -2063,15 +2094,17 @@
     function autoPrunePendingDuplicates() {
       const before = pendingCards.length;
       const seen = new Set();
+      const removedIds = [];
       pendingCards = pendingCards.filter(p => {
         const norm = normalizeMemberNo(p.memberNo);
         if (!norm) return true;
-        if (findDuplicateRecord(norm)) return false; // เอาข้อมูลในลูกค้าเป็นหลัก -> ซ้ำตัดออกจากรอจัดสรรทันที
-        if (seen.has(norm)) return false; // ตัดตัวซ้ำกันเองในคิวรอจัดสรรออก
+        if (findDuplicateRecord(norm)) { removedIds.push(p.id); return false; }
+        if (seen.has(norm)) { removedIds.push(p.id); return false; }
         seen.add(norm);
         return true;
       });
       if (pendingCards.length !== before) {
+        removedIds.forEach(id => cloudDeletePendingCard(id));
         savePendingCards();
       }
     }
@@ -2168,19 +2201,21 @@
           });
         }
 
-        // Live sync edits back to pendingCards
+        // Live sync edits back to pendingCards + Firebase
         card.querySelector('.p-no').addEventListener('change', (e) => {
           p.memberNo = e.target.value.trim().toUpperCase();
+          cloudPutPendingCard(p);
           savePendingCards();
           renderPendingCards();
         });
-        card.querySelector('.p-tier').addEventListener('input', (e) => { p.tier = e.target.value; savePendingCards(); });
-        card.querySelector('.p-name').addEventListener('input', (e) => { p.fullName = e.target.value; savePendingCards(); });
-        card.querySelector('.p-staff').addEventListener('change', (e) => { p.staffName = e.target.value; savePendingCards(); });
+        card.querySelector('.p-tier').addEventListener('change', (e) => { p.tier = e.target.value; cloudPutPendingCard(p); savePendingCards(); });
+        card.querySelector('.p-name').addEventListener('change', (e) => { p.fullName = e.target.value; cloudPutPendingCard(p); savePendingCards(); });
+        card.querySelector('.p-staff').addEventListener('change', (e) => { p.staffName = e.target.value; cloudPutPendingCard(p); savePendingCards(); });
         const pDateEl = card.querySelector('.p-date');
         pDateEl.addEventListener('change', (e) => {
           p.date = e.target.value;
           card.querySelector('.p-date-thai').textContent = formatThaiDate(p.date);
+          cloudPutPendingCard(p);
           savePendingCards();
         });
         pDateEl.addEventListener('click', () => {
@@ -2223,6 +2258,7 @@
           if (!records.some(r => r.id === rec.id)) records.push(rec);
 
           pendingCards = pendingCards.filter(x => x.id !== p.id);
+          await cloudDeletePendingCard(p.id);
           savePendingCards();
           renderPendingCards();
           renderSummary();
@@ -2230,8 +2266,9 @@
         });
 
         // Delete from pending queue
-        card.querySelector('.p-remove').addEventListener('click', () => {
+        card.querySelector('.p-remove').addEventListener('click', async () => {
           pendingCards = pendingCards.filter(x => x.id !== p.id);
+          await cloudDeletePendingCard(p.id);
           savePendingCards();
           renderPendingCards();
           showToast('ลบการ์ดออกจากคิวแล้ว');
@@ -2277,7 +2314,7 @@
             skippedQueue++;
             continue;
           }
-          pendingCards.unshift({
+          const newPending = {
             id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             memberNo: parsed.memberNo || '',
             tier: parsed.tier || 'RED BOX',
@@ -2285,7 +2322,9 @@
             staffName: staffList[0] || '',
             date: getTodayStr(),
             imageDataUrl: dataUrl
-          });
+          };
+          pendingCards.unshift(newPending);
+          await cloudPutPendingCard(newPending);
           added++;
           savePendingCards();
           renderPendingCards();
@@ -3533,10 +3572,12 @@
         }
         showToast(`คัดลอก ${codes.length} รหัสจากคิวรอจัดสรรแล้ว`);
       });
-      document.getElementById('btnClearPending').addEventListener('click', () => {
+      document.getElementById('btnClearPending').addEventListener('click', async () => {
         if (pendingCards.length === 0) return;
         if (!confirm(`ล้างการ์ดรอจัดสรรทั้งหมด (${pendingCards.length} ใบ) ใช่หรือไม่?`)) return;
+        const ids = pendingCards.map(p => p.id);
         pendingCards = [];
+        for (const id of ids) await cloudDeletePendingCard(id);
         savePendingCards();
         renderPendingCards();
         showToast('ล้างคิวรอจัดสรรแล้ว');
@@ -3757,7 +3798,7 @@
         const targetNo = normalizeMemberNo(document.getElementById('editRecMemberNoInput').value || rec.memberNo);
         const alreadyInPending = pendingCards.some(p => normalizeMemberNo(p.memberNo) === targetNo);
         if (!alreadyInPending) {
-          pendingCards.unshift({
+          const movedCard = {
             id: `pend_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             memberNo: document.getElementById('editRecMemberNoInput').value.trim().toUpperCase() || rec.memberNo,
             tier: document.getElementById('editRecTierInput').value.trim() || rec.tier || 'RED BOX',
@@ -3765,7 +3806,9 @@
             staffName: document.getElementById('editRecStaffSelect').value || rec.staffName,
             date: document.getElementById('editRecDateInput').value || rec.date || getTodayStr(),
             imageDataUrl: editingNewPhotoDataUrl || rec.imageDataUrl || ''
-          });
+          };
+          pendingCards.unshift(movedCard);
+          await cloudPutPendingCard(movedCard);
         }
         // ลบทั้งรายการนี้ (และตัวที่รหัสเดียวกันหากมีซ้ำ) ออกจาก ข้อมูลลูกค้า + Firebase ให้เกลี้ยง
         const toRemove = records.filter(r => r.id === rec.id || (targetNo && normalizeMemberNo(r.memberNo) === targetNo));
