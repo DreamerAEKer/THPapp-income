@@ -976,6 +976,12 @@
       </button>
     </div>
 
+    <!-- Global Quick Search -->
+    <div style="position:relative; margin-bottom:14px;">
+      <input class="input" id="globalSearchInput" type="search" placeholder="🔍 ค้นหาด่วนในแอป (รหัส THP, ชื่อลูกค้า, ชื่อ พนง., หมายเหตุ)..." style="background:#fff; box-shadow:var(--shadow);" />
+      <div id="globalSearchResults" style="display:none; position:absolute; top:calc(100% + 6px); left:0; right:0; background:#fff; border:1.5px solid var(--navy); border-radius:14px; box-shadow:0 12px 32px rgba(15,23,42,0.18); max-height:360px; overflow-y:auto; z-index:55; padding:8px;"></div>
+    </div>
+
     <!-- Desktop Navigation -->
     <div class="desktop-tabs">
       <button class="tab-btn active" data-tab="main">บันทึก &amp; สรุปรายวัน</button>
@@ -3883,6 +3889,68 @@
       });
       document.getElementById('statModal').addEventListener('click', (e) => {
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
+      });
+
+      // Global Quick Search across all records & pending cards
+      const gInput = document.getElementById('globalSearchInput');
+      const gRes = document.getElementById('globalSearchResults');
+      const renderGlobalSearch = () => {
+        const q = gInput.value.trim().toLowerCase();
+        if (!q) { gRes.style.display = 'none'; gRes.innerHTML = ''; return; }
+        const matchedRecs = records.filter(r =>
+          (r.memberNo || '').toLowerCase().includes(q) ||
+          (r.fullName || '').toLowerCase().includes(q) ||
+          (r.staffName || '').toLowerCase().includes(q) ||
+          (r.note || '').toLowerCase().includes(q) ||
+          formatThaiDate(r.date).toLowerCase().includes(q)
+        );
+        const matchedPend = pendingCards.filter(p =>
+          (p.memberNo || '').toLowerCase().includes(q) ||
+          (p.fullName || '').toLowerCase().includes(q) ||
+          (p.staffName || '').toLowerCase().includes(q)
+        );
+        if (matchedRecs.length === 0 && matchedPend.length === 0) {
+          gRes.innerHTML = '<div style="padding:12px; text-align:center; color:var(--muted); font-size:13px;">ไม่พบข้อมูลที่ตรงกัน</div>';
+        } else {
+          let html = '';
+          matchedRecs.slice(0, 15).forEach(r => {
+            html += `
+              <div data-grec="${r.id}" style="padding:8px 10px; border-radius:10px; border:1px solid var(--border); margin-bottom:6px; cursor:pointer; background:#f8fafc; font-size:13px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <strong style="color:var(--navy);">${escapeHtml(r.memberNo)} — ${escapeHtml(r.fullName)}</strong>
+                  <span style="font-size:11.5px; color:var(--muted);">${formatThaiDate(r.date)}</span>
+                </div>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;">👤 ${escapeHtml(formatStaffDisplayName(r.staffName))}${r.note ? ` • <span style="color:var(--red); font-weight:700;">${escapeHtml(r.note)}</span>` : ''}</div>
+              </div>
+            `;
+          });
+          matchedPend.slice(0, 5).forEach(p => {
+            html += `
+              <div data-gpend="${p.id}" style="padding:8px 10px; border-radius:10px; border:1px solid #fcd34d; margin-bottom:6px; cursor:pointer; background:#fffbeb; font-size:13px;">
+                <strong style="color:#92400e;">[รอจัดสรร] ${escapeHtml(p.memberNo || '(ยังไม่ระบุรหัส)')} — ${escapeHtml(p.fullName)}</strong>
+              </div>
+            `;
+          });
+          gRes.innerHTML = html;
+          gRes.querySelectorAll('[data-grec]').forEach(el => {
+            el.addEventListener('click', () => {
+              gRes.style.display = 'none';
+              editRecordNote(el.dataset.grec);
+            });
+          });
+          gRes.querySelectorAll('[data-gpend]').forEach(el => {
+            el.addEventListener('click', () => {
+              gRes.style.display = 'none';
+              document.querySelector('[data-tab="pending"]')?.click();
+            });
+          });
+        }
+        gRes.style.display = 'block';
+      };
+      gInput.addEventListener('input', renderGlobalSearch);
+      gInput.addEventListener('focus', renderGlobalSearch);
+      document.addEventListener('click', (e) => {
+        if (!gRes.contains(e.target) && e.target !== gInput) gRes.style.display = 'none';
       });
 
       // Sub-tabs inside Customers section (ข้อมูลลูกค้า / ผลงาน พนง.)
