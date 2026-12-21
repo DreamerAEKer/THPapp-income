@@ -1094,12 +1094,19 @@
     <!-- Customers Directory Section (Grouped by Date, Tap to Edit Everything + Zoom Photo) -->
     <section class="section" id="sec-customers">
       <div class="card">
-        <h2 class="card-title">
+        <h2 class="card-title" style="flex-wrap:wrap;">
           <span>👥 ข้อมูลลูกค้าทั้งหมด (เรียงตามวัน)</span>
-          <span style="font-size:13px; font-weight:700; color:var(--muted);" id="customersTotalBadge">0 รายการ</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnCopyFilteredCustomers">📋 คัดลอกรหัส THP (<span id="customersTotalBadge">0</span>)</button>
         </h2>
-        <div style="margin-bottom:12px;">
+        <div style="display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:12px;">
           <input class="input" id="customerSearchInput" type="text" placeholder="🔍 ค้นหารหัส THP, ชื่อลูกค้า, หรือชื่อ พนง..." />
+          <select id="customerWebFilter" class="input" style="font-weight:700; color:var(--navy);">
+            <option value="all">ตัวกรอง: ทั้งหมด</option>
+            <option value="not_in_web">❌ ยังไม่พบในเว็บ ปณท. (ยังไม่ส่ง)</option>
+            <option value="approved">✅ อนุมัติแล้ว (ในเว็บ ปณท.)</option>
+            <option value="pending_web">⏳ รอ Admin อนุมัติ (ในเว็บ ปณท.)</option>
+            <option value="rejected_or_noted">⚠️ ติดหมายเหตุ / ไม่อนุมัติ</option>
+          </select>
         </div>
         <div id="customersByDateList"></div>
       </div>
@@ -1537,6 +1544,14 @@
         renderPendingCards();
       });
 
+      // Real-time web verification status from Chrome Extension
+      fsDb.collection(COL_META).doc('web_status').onSnapshot((doc) => {
+        if (doc.exists && doc.data() && doc.data().statuses) {
+          webStatusMap = doc.data().statuses;
+          renderCustomersTab();
+        }
+      });
+
       // Real-time delete logs sync
       fsDb.collection(COL_LOGS).onSnapshot(async (snap) => {
         const cloudLogs = [];
@@ -1619,6 +1634,7 @@
     ];
     let records = [];
     let deleteLogs = [];
+    let webStatusMap = {}; // { "THP-XXXXXXXX": { state, status, round, remark } }
     let pendingCards = JSON.parse(localStorage.getItem('pf_pending_cards_v1') || '[]');
     let staffList = [...DEFAULT_STAFF_LIST];
 
@@ -2365,10 +2381,17 @@
       return records.find(r => r.id !== excludeId && normalizeFullName(r.fullName) === norm) || null;
     }
 
-    function renderCustomersTab() {
+    function getFilteredCustomers() {
       const q = (document.getElementById('customerSearchInput')?.value || '').trim().toLowerCase();
-      const filtered = records
+      const wf = document.getElementById('customerWebFilter')?.value || 'all';
+      return records
         .filter(r => {
+          const norm = normalizeMemberNo(r.memberNo);
+          const ws = webStatusMap[norm] || null;
+          if (wf === 'not_in_web' && ws) return false;
+          if (wf === 'approved' && (!ws || ws.state !== 'approved')) return false;
+          if (wf === 'pending_web' && (!ws || ws.state !== 'pending')) return false;
+          if (wf === 'rejected_or_noted' && !(r.note || (ws && ws.state === 'rejected'))) return false;
           if (!q) return true;
           return (
             (r.memberNo || '').toLowerCase().includes(q) ||
@@ -2378,11 +2401,15 @@
           );
         })
         .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+    }
+
+    function renderCustomersTab() {
+      const filtered = getFilteredCustomers();
 
       const dEl = document.getElementById('tabCustomersCountDesk');
       const bEl = document.getElementById('customersTotalBadge');
       if (dEl) dEl.textContent = records.length;
-      if (bEl) bEl.textContent = `${filtered.length} รายการ`;
+      if (bEl) bEl.textContent = `${filtered.length}`;
 
       const listEl = document.getElementById('customersByDateList');
       if (!listEl) return;
@@ -2420,6 +2447,14 @@
             : isNameDup
               ? '<div class="rec-note" style="margin-top:4px; background:#fef3c7; border-color:#fcd34d; color:#92400e;">⚠️ คาดว่าซ้ำ (ชื่อ-นามสกุลซ้ำกับรายการอื่น)</div>'
               : '';
+          const ws = webStatusMap[normalizeMemberNo(r.memberNo)] || null;
+          const webBadge = ws
+            ? ws.state === 'approved'
+              ? '<span style="display:inline-block; background:#dcfce7; color:#166534; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px;">✅ อนุมัติแล้ว</span>'
+              : ws.state === 'rejected'
+                ? '<span style="display:inline-block; background:#fef2f2; color:#b91c1c; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px;">❌ ไม่อนุมัติในเว็บ</span>'
+                : '<span style="display:inline-block; background:#fef9c3; color:#854d0e; font-size:11px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px;">⏳ รอ Admin</span>'
+            : '';
           return `
           <div class="record-item" data-cust-card="${r.id}" style="cursor:pointer;">
             ${r.imageDataUrl
@@ -2427,7 +2462,7 @@
               : `<div class="record-thumb" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;background:#f1f5f9;">ไม่มีรูป</div>`
             }
             <div class="record-meta">
-              <div class="r-no">1. ${escapeHtml(r.memberNo)}</div>
+              <div class="r-no">1. ${escapeHtml(r.memberNo)}${webBadge}</div>
               <div>2. ระดับสมาชิก: <span class="tier-badge ${tierClass(r.tier)}">${escapeHtml(r.tier)}</span></div>
               <div>3. ชื่อ-นามสกุล: <strong>${escapeHtml(r.fullName)}</strong></div>
               <div style="margin-top:5px; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
@@ -3722,8 +3757,25 @@
         if (e.target.id === 'statModal') e.currentTarget.classList.remove('show');
       });
 
-      // Customers search
+      // Customers search, web filter & copy filtered THP codes
       document.getElementById('customerSearchInput').addEventListener('input', renderCustomersTab);
+      document.getElementById('customerWebFilter').addEventListener('change', renderCustomersTab);
+      document.getElementById('btnCopyFilteredCustomers').addEventListener('click', async () => {
+        const list = getFilteredCustomers();
+        const codes = Array.from(new Set(list.map(r => normalizeMemberNo(r.memberNo)).filter(Boolean)));
+        if (codes.length === 0) {
+          showToast('ไม่มีรหัสให้คัดลอกตามตัวกรองนี้');
+          return;
+        }
+        const text = codes.join('\n');
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        showToast(`คัดลอก ${codes.length} รหัสเรียบร้อย`);
+      });
 
       // Update Thai date label when date picker changes & open calendar on click (Desktop Chrome + Mobile)
       const editDateInput = document.getElementById('editRecDateInput');
