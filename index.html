@@ -2821,6 +2821,14 @@
 
     let currentReportMode = 'day';
     let currentReportCanvas = null;
+    let currentReportBlob = null;
+
+    function updateReportPreviewFromCanvas(canvas) {
+      currentReportCanvas = canvas;
+      currentReportBlob = null;
+      document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
+      canvas.toBlob((blob) => { currentReportBlob = blob; }, 'image/png');
+    }
     const MATRIX_SEL_KEY = 'pf_matrix_selected_staff_v1';
     const matrixSelectedStaff = new Set();
     let matrixFilterInitialized = false;
@@ -3104,8 +3112,7 @@
         ctx.fillText(String(shownTotal), pad + nameColW + dates.length * dateColW + totalColW / 2, ry + 26);
         ctx.textAlign = 'left';
 
-        currentReportCanvas = canvas;
-        document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
+        updateReportPreviewFromCanvas(canvas);
         return;
       }
 
@@ -3218,8 +3225,7 @@
           rowY += staffRowH;
         });
 
-        currentReportCanvas = canvas;
-        document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
+        updateReportPreviewFromCanvas(canvas);
         return;
       }
 
@@ -3388,8 +3394,7 @@
         });
       }
 
-      currentReportCanvas = canvas;
-      document.getElementById('reportCardPreview').src = canvas.toDataURL('image/png');
+      updateReportPreviewFromCanvas(canvas);
     }
 
     function renderThpWebReportBatches() {
@@ -4212,64 +4217,62 @@
       document.getElementById('reportModal').addEventListener('click', (e) => {
         if (e.target.id === 'reportModal') e.currentTarget.classList.remove('show');
       });
-      document.getElementById('btnDownloadCard').addEventListener('click', () => {
+      document.getElementById('btnDownloadCard').addEventListener('click', async () => {
         if (!currentReportCanvas) return;
         const selectedDate = document.getElementById('filterDate').value || getTodayStr();
         const filename = `report-dept-${selectedDate}.png`;
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-        currentReportCanvas.toBlob(async (blob) => {
-          if (!blob) return;
-          // บน iPhone / Home Screen App ใช้ iOS Share Sheet เพื่อกด "บันทึกรูปภาพ" ลงคลังรูปได้ทันที
-          if (isIOS && navigator.canShare) {
-            const file = new File([blob], filename, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) {
-              try {
-                await navigator.share({ files: [file] });
-                return;
-              } catch (err) {
-                if (err && err.name === 'AbortError') return;
-              }
-            }
+        // บน iPhone เรียก navigator.share ทันทีจาก blob ที่เตรียมไว้แล้ว (ไม่ให้หลุด user gesture)
+        if (isIOS && currentReportBlob && navigator.share) {
+          const file = new File([currentReportBlob], filename, { type: 'image/png' });
+          try {
+            await navigator.share({ files: [file] });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
           }
-          // บน PC / Android ดาวน์โหลดไฟล์ PNG โดยตรง
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-          showToast('บันทึกรูปการ์ดรายงานแล้ว');
-        }, 'image/png');
+        }
+        // Fallback / PC / Android
+        const blob = currentReportBlob || await new Promise(r => currentReportCanvas.toBlob(r, 'image/png'));
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast('บันทึกรูปการ์ดรายงานแล้ว');
       });
       document.getElementById('btnShareCard').addEventListener('click', async () => {
         if (!currentReportCanvas) return;
         const selectedDate = document.getElementById('filterDate').value || getTodayStr();
         const filename = `report-dept-${selectedDate}.png`;
-        currentReportCanvas.toBlob(async (blob) => {
-          if (!blob) return;
-          const file = new File([blob], filename, { type: 'image/png' });
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            try {
-              if (currentReportMode === 'photo') {
-                await navigator.share({ files: [file] });
-              } else {
-                const shareTitle = `รายงาน แผนก ลธ. ประจำวันที่ ${formatThaiFullDate(selectedDate)}`;
-                await navigator.share({ files: [file], title: shareTitle, text: shareTitle });
-              }
-              return;
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
+        const blob = currentReportBlob || await new Promise(r => currentReportCanvas.toBlob(r, 'image/png'));
+        if (!blob) return;
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            if (currentReportMode === 'photo') {
+              await navigator.share({ files: [file] });
+            } else {
+              const shareTitle = `รายงาน แผนก ลธ. ประจำวันที่ ${formatThaiFullDate(selectedDate)}`;
+              await navigator.share({ files: [file], title: shareTitle, text: shareTitle });
             }
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
           }
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = filename;
-          a.click();
-          showToast('บันทึกรูปการ์ดรายงานแล้ว');
-        }, 'image/png');
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('บันทึกรูปการ์ดรายงานแล้ว');
       });
       document.getElementById('btnCopyReport').addEventListener('click', async () => {
         const text = document.getElementById('reportText').textContent;
