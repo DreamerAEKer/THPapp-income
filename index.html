@@ -1048,7 +1048,13 @@
               </div>
               <div class="form-group">
                 <label for="fDate">วันที่บันทึก</label>
-                <input class="input" id="fDate" type="date" required />
+                <div style="position:relative;">
+                  <div class="input" style="display:flex; align-items:center; justify-content:space-between; font-weight:700; color:var(--navy); background:#fff;">
+                    <span id="fDateThaiText">-</span>
+                    <span>📅</span>
+                  </div>
+                  <input id="fDate" type="date" required style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" />
+                </div>
               </div>
             </div>
 
@@ -1065,7 +1071,13 @@
 
           <div class="filter-bar">
             <label style="font-size: 13px; font-weight: 700; color: var(--muted);">วันที่:</label>
-            <input class="input" type="date" id="filterDate" />
+            <div style="position:relative; display:inline-block;">
+              <div class="input" style="display:inline-flex; align-items:center; gap:8px; padding:8px 12px; font-size:14px; font-weight:700; color:var(--navy); background:#fff; width:auto;">
+                <span id="filterDateThaiText">-</span>
+                <span>📅</span>
+              </div>
+              <input type="date" id="filterDate" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" />
+            </div>
             <button type="button" class="btn btn-outline btn-sm" id="btnToday">วันนี้</button>
             <select id="sortStaff" class="input" style="width:auto; padding:8px 10px; font-size:13px; font-weight:700;">
               <option value="order">เรียงตามลำดับ (1→13)</option>
@@ -2110,7 +2122,13 @@
             <input class="input p-name" type="text" value="${escapeHtml(p.fullName)}" placeholder="3. ชื่อ-นามสกุล" />
             <div class="pending-row-2">
               <select class="p-staff">${staffOptionsHtml}</select>
-              <input class="input p-date" type="date" value="${escapeHtml(p.date || getTodayStr())}" />
+              <div style="position:relative;">
+                <div class="input" style="display:flex; align-items:center; justify-content:space-between; font-weight:700; color:var(--navy); background:#fff;">
+                  <span class="p-date-thai">${formatThaiDate(p.date || getTodayStr())}</span>
+                  <span>📅</span>
+                </div>
+                <input class="p-date" type="date" value="${escapeHtml(p.date || getTodayStr())}" style="position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer;" />
+              </div>
             </div>
             <div style="display:flex; gap:8px; margin-top:2px;">
               <button type="button" class="btn btn-primary btn-sm p-approve" style="flex:1;">✅ บันทึกเข้ายอด พนง.</button>
@@ -2143,7 +2161,15 @@
         card.querySelector('.p-tier').addEventListener('input', (e) => { p.tier = e.target.value; savePendingCards(); });
         card.querySelector('.p-name').addEventListener('input', (e) => { p.fullName = e.target.value; savePendingCards(); });
         card.querySelector('.p-staff').addEventListener('change', (e) => { p.staffName = e.target.value; savePendingCards(); });
-        card.querySelector('.p-date').addEventListener('change', (e) => { p.date = e.target.value; savePendingCards(); });
+        const pDateEl = card.querySelector('.p-date');
+        pDateEl.addEventListener('change', (e) => {
+          p.date = e.target.value;
+          card.querySelector('.p-date-thai').textContent = formatThaiDate(p.date);
+          savePendingCards();
+        });
+        pDateEl.addEventListener('click', () => {
+          if (pDateEl.showPicker) { try { pDateEl.showPicker(); } catch {} }
+        });
 
         // Approve & Save into main records + Firebase
         card.querySelector('.p-approve').addEventListener('click', async () => {
@@ -3597,11 +3623,25 @@
         showToast(`บันทึก ${memberNo} และซิงก์คลาวด์แล้ว`);
       });
 
-      // Date Filter & Sort
-      document.getElementById('filterDate').addEventListener('change', renderSummary);
+      // Date Filter & Sort & Form Date (Thai format + showPicker on Desktop Chrome)
+      const fDateEl = document.getElementById('fDate');
+      fDateEl.addEventListener('change', (e) => {
+        document.getElementById('fDateThaiText').textContent = formatThaiDate(e.target.value);
+      });
+      fDateEl.addEventListener('click', () => { if (fDateEl.showPicker) { try { fDateEl.showPicker(); } catch {} } });
+
+      const filterDateEl = document.getElementById('filterDate');
+      filterDateEl.addEventListener('change', (e) => {
+        document.getElementById('filterDateThaiText').textContent = formatThaiDate(e.target.value);
+        renderSummary();
+      });
+      filterDateEl.addEventListener('click', () => { if (filterDateEl.showPicker) { try { filterDateEl.showPicker(); } catch {} } });
+
       document.getElementById('sortStaff').addEventListener('change', renderSummary);
       document.getElementById('btnToday').addEventListener('click', () => {
-        document.getElementById('filterDate').value = getTodayStr();
+        const t = getTodayStr();
+        filterDateEl.value = t;
+        document.getElementById('filterDateThaiText').textContent = formatThaiDate(t);
         renderSummary();
       });
 
@@ -3932,7 +3972,9 @@
 
       const today = getTodayStr();
       document.getElementById('fDate').value = today;
+      document.getElementById('fDateThaiText').textContent = formatThaiDate(today);
       document.getElementById('filterDate').value = today;
+      document.getElementById('filterDateThaiText').textContent = formatThaiDate(today);
 
       renderStaffOptions();
       renderSummary();
