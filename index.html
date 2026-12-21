@@ -2979,12 +2979,25 @@
         const shownStaff = allNames.filter(n => matrixSelectedStaff.has(n));
         const nameColW = 265;
         const totalColW = 76;
-        const dateColW = dates.length > 0 ? Math.max(58, Math.floor((W - pad * 2 - nameColW - totalColW) / dates.length)) : 80;
+        const dateColW = dates.length > 0 ? Math.max(66, Math.floor((W - pad * 2 - nameColW - totalColW) / dates.length)) : 80;
         const tableW = Math.max(W - pad * 2, nameColW + dates.length * dateColW + totalColW);
         const canvasW = tableW + pad * 2;
         const rowH = 46;
-        const tableH = 48 + Math.max(1, shownStaff.length) * rowH + 48;
+        const headerBarH = 60;
+        const tableH = headerBarH + Math.max(1, shownStaff.length) * rowH + 48;
         const H = headerH + 20 + tableH + 24;
+
+        // Thai day-of-week colors (0=Sun .. 6=Sat)
+        const thaiDays = [
+          { short: 'อา.', bg: '#fee2e2', border: '#fca5a5', text: '#b91c1c' },
+          { short: 'จ.',  bg: '#fef9c3', border: '#fde047', text: '#854d0e' },
+          { short: 'อ.',  bg: '#fce7f3', border: '#f9a8d4', text: '#9d174d' },
+          { short: 'พ.',  bg: '#dcfce7', border: '#86efac', text: '#166534' },
+          { short: 'พฤ.', bg: '#ffedd5', border: '#fdba74', text: '#9a3412' },
+          { short: 'ศ.',  bg: '#dbeafe', border: '#93c5fd', text: '#1d4ed8' },
+          { short: 'ส.',  bg: '#f3e8ff', border: '#d8b4fe', text: '#6b21a8' }
+        ];
+        const thaiMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
         const canvas = document.createElement('canvas');
         canvas.width = canvasW * dpr;
@@ -3045,26 +3058,41 @@
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Table Header Bar
-        ctx.fillStyle = '#eef2ff';
-        ctx.fillRect(pad + 1, ty + 1, tableW - 2, 46);
+        // Table Header Bar (with Thai day-of-week colored pills)
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(pad + 1, ty + 1, tableW - 2, headerBarH - 2);
         ctx.fillStyle = '#1b2a6b';
         ctx.font = '800 17px Sarabun, sans-serif';
-        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 30);
+        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 36);
 
         ctx.textAlign = 'center';
         dates.forEach((d, di) => {
-          const parts = d.split('-');
-          const compactD = `${Number(parts[2])}/${Number(parts[1])}`;
-          ctx.fillText(compactD, pad + nameColW + di * dateColW + dateColW / 2, ty + 30);
+          const [yy, mm, dd] = d.split('-').map(Number);
+          const dow = new Date(yy, mm - 1, dd).getDay();
+          const dayStyle = thaiDays[dow] || thaiDays[1];
+          const cx = pad + nameColW + di * dateColW + dateColW / 2;
+          const pillW = dateColW - 8;
+          const pillX = cx - pillW / 2;
+          drawRoundRect(ctx, pillX, ty + 8, pillW, headerBarH - 16, 10);
+          ctx.fillStyle = dayStyle.bg;
+          ctx.fill();
+          ctx.strokeStyle = dayStyle.border;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = dayStyle.text;
+          ctx.font = '800 15px Sarabun, sans-serif';
+          ctx.fillText(`${dayStyle.short} ${dd}`, cx, ty + 27);
+          ctx.font = '700 12px Sarabun, sans-serif';
+          ctx.fillText(thaiMonthsShort[mm - 1] || '', cx, ty + 45);
         });
         ctx.fillStyle = '#ed1c24';
         ctx.font = '800 18px Sarabun, sans-serif';
-        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 30);
+        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 36);
         ctx.textAlign = 'left';
 
         // Rows
-        let ry = ty + 48;
+        let ry = ty + headerBarH;
         if (shownStaff.length === 0) {
           ctx.fillStyle = '#94a3b8';
           ctx.font = '600 17px Sarabun, sans-serif';
