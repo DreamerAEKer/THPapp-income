@@ -2983,7 +2983,7 @@
         const tableW = Math.max(W - pad * 2, nameColW + dates.length * dateColW + totalColW);
         const canvasW = tableW + pad * 2;
         const rowH = 46;
-        const headerBarH = 60;
+        const headerBarH = 50;
         const tableH = headerBarH + Math.max(1, shownStaff.length) * rowH + 48;
         const H = headerH + 20 + tableH + 24;
 
@@ -3024,9 +3024,17 @@
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.fillText('ยอดโหลดแอป Thailand Post — 10501 ปณ.กลาง', pad, 82);
 
-        const rangeLabel = dates.length > 0
-          ? `ข้อมูลวันที่ ${formatThaiDate(dates[0])} – ${formatThaiDate(dates[dates.length - 1])}`
-          : `ณ วันที่ ${formatThaiDate(getTodayStr())}`;
+        let rangeLabel = `ณ วันที่ ${formatThaiFullDate(getTodayStr())}`;
+        if (dates.length > 0) {
+          const [y1, m1, d1] = dates[0].split('-').map(Number);
+          const [y2, m2, d2] = dates[dates.length - 1].split('-').map(Number);
+          const fullMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+          if (y1 === y2 && m1 === m2) {
+            rangeLabel = `ตั้งแต่ ${d1} – ${d2} ${fullMonths[m2 - 1]} ${y2 + 543}`;
+          } else {
+            rangeLabel = `ตั้งแต่ ${formatThaiFullDate(dates[0])} – ${formatThaiFullDate(dates[dates.length - 1])}`;
+          }
+        }
         ctx.font = '700 18px Sarabun, sans-serif';
         ctx.fillStyle = '#fde047';
         ctx.fillText(rangeLabel, pad, 114);
@@ -3063,7 +3071,7 @@
         ctx.fillRect(pad + 1, ty + 1, tableW - 2, headerBarH - 2);
         ctx.fillStyle = '#1b2a6b';
         ctx.font = '800 17px Sarabun, sans-serif';
-        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 36);
+        ctx.fillText('ชื่อ - สกุล พนง.', pad + 14, ty + 31);
 
         ctx.textAlign = 'center';
         dates.forEach((d, di) => {
@@ -3081,14 +3089,12 @@
           ctx.stroke();
 
           ctx.fillStyle = dayStyle.text;
-          ctx.font = '800 15px Sarabun, sans-serif';
-          ctx.fillText(`${dayStyle.short} ${dd}`, cx, ty + 27);
-          ctx.font = '700 12px Sarabun, sans-serif';
-          ctx.fillText(thaiMonthsShort[mm - 1] || '', cx, ty + 45);
+          ctx.font = '800 16px Sarabun, sans-serif';
+          ctx.fillText(`${dayStyle.short} ${dd}`, cx, ty + 31);
         });
         ctx.fillStyle = '#ed1c24';
         ctx.font = '800 18px Sarabun, sans-serif';
-        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 36);
+        ctx.fillText('รวม', pad + nameColW + dates.length * dateColW + totalColW / 2, ty + 31);
         ctx.textAlign = 'left';
 
         // Rows
