@@ -1112,7 +1112,6 @@
           <span>📥 รอจัดสรร (เฉพาะรายการใหม่)</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btnCopyPendingCodes">📋 คัดลอกรหัส THP</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btnCleanPendingDups">🧹 ล้างตัวซ้ำ</button>
             <button type="button" class="btn btn-outline btn-sm" id="btnClearPending">ล้างคิว</button>
           </div>
         </h2>
@@ -2061,7 +2060,24 @@
       });
     }
 
+    function autoPrunePendingDuplicates() {
+      const before = pendingCards.length;
+      const seen = new Set();
+      pendingCards = pendingCards.filter(p => {
+        const norm = normalizeMemberNo(p.memberNo);
+        if (!norm) return true;
+        if (findDuplicateRecord(norm)) return false; // เอาข้อมูลในลูกค้าเป็นหลัก -> ซ้ำตัดออกจากรอจัดสรรทันที
+        if (seen.has(norm)) return false; // ตัดตัวซ้ำกันเองในคิวรอจัดสรรออก
+        seen.add(norm);
+        return true;
+      });
+      if (pendingCards.length !== before) {
+        savePendingCards();
+      }
+    }
+
     function renderPendingCards() {
+      autoPrunePendingDuplicates();
       const dEl = document.getElementById('tabPendingCountDesk');
       const mEl = document.getElementById('tabPendingCountMob');
       if (dEl) dEl.textContent = pendingCards.length;
@@ -2398,6 +2414,7 @@
 
       renderNotesTab();
       renderCustomersTab();
+      renderPendingCards();
 
       // Stats (ยอดรวมจริง — ไม่นับรายการที่ติดหมายเหตุ)
       const todayRecords = validRecords.filter(r => r.date === todayStr);
@@ -3515,22 +3532,6 @@
           ta.remove();
         }
         showToast(`คัดลอก ${codes.length} รหัสจากคิวรอจัดสรรแล้ว`);
-      });
-      document.getElementById('btnCleanPendingDups').addEventListener('click', () => {
-        const before = pendingCards.length;
-        const seen = new Set();
-        pendingCards = pendingCards.filter(p => {
-          const norm = normalizeMemberNo(p.memberNo);
-          if (!norm) return true; // เก็บใบที่ยังไม่มีรหัสไว้ให้ตรวจสอบ
-          if (findDuplicateRecord(norm)) return false; // ตัดตัวที่ซ้ำกับในระบบออก
-          if (seen.has(norm)) return false; // ตัดตัวที่ซ้ำกันเองในคิวออก (เหลือแค่ 1 ใบ)
-          seen.add(norm);
-          return true;
-        });
-        const removed = before - pendingCards.length;
-        savePendingCards();
-        renderPendingCards();
-        showToast(removed > 0 ? `ล้างตัวซ้ำออกแล้ว ${removed} ใบ (เหลือเฉพาะรายการใหม่)` : 'ไม่มีตัวซ้ำในคิวแล้ว');
       });
       document.getElementById('btnClearPending').addEventListener('click', () => {
         if (pendingCards.length === 0) return;
