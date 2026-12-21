@@ -945,6 +945,7 @@
         <div class="gear-menu" id="gearMenu">
           <div id="cloudStatusBadge" style="padding:8px 12px; font-size:12px; font-weight:700; color:var(--navy); background:var(--navy-soft); border-radius:8px; margin-bottom:2px;">☁️ กำลังเชื่อมต่อคลาวด์...</div>
           <button type="button" class="gear-menu-item" id="btnSyncNow">🔄 ซิงก์ข้อมูลคลาวด์ทันที</button>
+          <button type="button" class="gear-menu-item" id="btnForceReload">⚡ รีเฟรชแอป (เวอร์ชันล่าสุด)</button>
           <button type="button" class="gear-menu-item" id="btnExport">📤 ส่งออกข้อมูล (JSON)</button>
           <label class="gear-menu-item" style="cursor:pointer;">
             📥 นำเข้าข้อมูล (JSON)
@@ -4003,6 +4004,11 @@
         } else {
           showToast('ไม่สามารถเชื่อมต่อคลาวด์ได้');
         }
+      });
+
+      // Force Reload (cache-bust for iOS Home Screen PWA)
+      document.getElementById('btnForceReload').addEventListener('click', () => {
+        window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
       });
 
       // Export JSON
