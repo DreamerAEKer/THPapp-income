@@ -1952,7 +1952,13 @@
       staffList.forEach(name => {
         const chip = document.createElement('div');
         chip.className = 'chip';
-        chip.innerHTML = `<div class="hold-fill"></div><span>${escapeHtml(name)}</span>`;
+        chip.innerHTML = `<div class="hold-fill"></div><span>${escapeHtml(name)}</span><button type="button" class="note-btn" data-edit-staff style="position:relative; z-index:2;">✏️ แก้ไข</button>`;
+        chip.querySelector('[data-edit-staff]').addEventListener('mousedown', e => e.stopPropagation());
+        chip.querySelector('[data-edit-staff]').addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+        chip.querySelector('[data-edit-staff]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          renameStaff(name);
+        });
         attachLongPress(chip, () => removeStaff(name));
         chipList.appendChild(chip);
       });
@@ -3639,6 +3645,35 @@
       await cloudSaveStaffList(staffList);
       renderStaffOptions();
       renderSummary();
+    }
+
+    async function renameStaff(oldName) {
+      const newName = prompt('แก้ไขรายชื่อพนักงาน (พนง.):', oldName);
+      if (newName === null) return;
+      const trimmed = newName.trim();
+      if (!trimmed || trimmed === oldName) return;
+      if (staffList.includes(trimmed)) {
+        showToast('มีรายชื่อนี้อยู่แล้ว');
+        return;
+      }
+      staffList = staffList.map(s => s === oldName ? trimmed : s);
+      // อัปเดตชื่อ พนง. ในประวัติผลงานเดิมและคิวรอจัดสรรให้ตรงกันทั้งหมด
+      for (const r of records) {
+        if (r.staffName === oldName) {
+          r.staffName = trimmed;
+          await dbPut('records', r);
+          await cloudPutRecord(r);
+        }
+      }
+      for (const p of pendingCards) {
+        if (p.staffName === oldName) {
+          p.staffName = trimmed;
+          await cloudPutPendingCard(p);
+        }
+      }
+      savePendingCards();
+      await saveStaffList();
+      showToast(`แก้ไขชื่อเป็น "${trimmed}" เรียบร้อย`);
     }
 
     async function removeStaff(name) {
